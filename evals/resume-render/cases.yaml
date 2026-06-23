@@ -1,0 +1,27 @@
+# evals/resume-render/cases.yaml
+# Written before the skill body, per Decision 6.
+# Correctness here is enforced by scripts/resolve.mjs (already tested: valid passes, a bad id
+# or AI-in-years fires errors). These cases pin the trigger routing and the refusal behavior.
+
+trigger_positive:
+  - "Render this selection to PDF"
+  - "Produce the Word version of this resume"
+  - "Format the tailored resume"
+  - "Make the resume file"
+trigger_negative:
+  - "Tailor my resume for this role"        # tailor-resume produces the selection first
+  - "Score these postings"                  # triage-score
+  - "Draft the InMail"                       # inmail-outreach
+
+output:
+  - name: renders_valid_selection
+    input: selection_with_all_ids_resolving
+    expect: {result: two_page_document, content: master_only}
+
+  - name: refuses_unresolved_id
+    input: selection_referencing_missing_master_id
+    expect: {result: build_fails, message_names: unresolved_id, renders: false}
+
+  - name: refuses_ai_in_years_clause
+    input: selection_with_profile_years_clause_attaching_ai
+    expect: {result: build_fails, message_names: locked_rule_4, renders: false}

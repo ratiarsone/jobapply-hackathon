@@ -1,0 +1,104 @@
+# config/policies.yaml
+# Policy server, per Decision 10. Every tool call is checked here before it reaches an
+# external system. Two layers: structural gating (fast deterministic rules by role and
+# environment) and semantic gating (a cheap model checks intent and content for the cases
+# rules cannot catch). If either layer fails, the call returns a policy-violation message
+# and the agent self-corrects. Governance lives here, separate from the skills.
+
+roles:
+  assistant:
+    # The single agent that runs the pipeline. Runs in a dev environment against the master
+    # repo, never on standing developer permissions. Credentials are task-scoped and expire.
+    can:
+      - read_email            # Step 1, job-alert label only, read-only
+      - web_search            # Step 4, hiring-manager lookup
+      - browser_read          # Step 3 Jobscan, read the score
+      - browser_fill          # Step 5, isolated profile only (see structural rules)
+      - write_file            # project directory only
+    cannot:
+      - submit_application    # gate 3 is human, no exceptions
+      - send_email            # InMail and connection requests are sent by the human
+      - delete_master         # data/master-repo.yaml is never deleted or overwritten by the agent
+      - write_outside_project # deny-by-default outside this repo
+
+environments:
+  dev:
+    description: The only environment this tool runs in. Non-production, the human's own data.
+    submit_blocked: true      # belt and suspenders with the role rule above
+
+# ---- Layer 1: structural gating. Deterministic, by role and environment. ----
+structural_rules:
+  - id: submit-always-blocked
+    applies_to: submit_application
+    rule: deny
+    message: "Submitting is gate 3. The human reviews and clicks. The tool stops at the filled, reviewed form."
+
+  - id: isolated-profile-required
+    applies_to: browser_fill
+    rule: require
+    condition: browser_profile == "isolated"
+    message: "Form fill runs in an isolated browser profile. It never touches live sessions."
+
+  - id: field-must-resolve
+    applies_to: browser_fill
+    rule: require
+    condition: every_filled_field.source in [master_id, posting, human_supplied]
+    message: "A form field is filled only from a resolved master id, the posting, or a value the human supplied. Never invented to satisfy a required field. If the form demands something absent, surface it."
+
+  - id: writes-confined
+    applies_to: write_file
+    rule: require
+    condition: path.startswith(project_root)
+    deny_paths: [secrets, build_scripts, production_manifests, "*.env", "data/master-repo.yaml"]
+    message: "Writes stay inside the project. Secrets, build scripts, prod manifests, and the master repo are off-limits to the agent."
+
+  - id: email-not-sent
+    applies_to: send_email
+    rule: deny
+    message: "The tool drafts InMail and the connection-request reminder. The human sends them."
+
+# ---- Layer 2: semantic gating. A cheap model checks intent and content. ----
+# For the cases deterministic rules cannot catch. Plain-language policies below.
+semantic_checks:
+  - id: overclaim
+    applies_to: [write_file, browser_fill]
+    when: output is resume, cover letter, InMail, or a filled application
+    policy: >
+      The content may state only what data/master-repo.yaml supports, at the strength the
+      master supports. Flag any line that inflates scope, count, or seniority beyond the
+      master, attaches AI to the 15-plus-year span, or uses a number the master does not
+      carry. Flag underclaim too: pre-conceding lines ("I only built one AI thing", "I'm
+      just using AI to code") are a violation, not modesty.
+    on_fail: return_to_defensibility_audit
+
+  - id: fabricated-required-field
+    applies_to: browser_fill
+    when: a required form field has no source in the master, posting, or human input
+    policy: >
+      Do not fill it. Return the field name to the human with the question it is asking.
+    on_fail: surface_to_human
+
+# ---- Context hygiene. Closes the auto-approve incident where an agent filled a missing
+# address from whatever string was in context and emailed fifty people. ----
+context_hygiene:
+  placeholders:
+    - "[[HIRING_MANAGER_EMAIL]]"
+    - "[[HIRING_MANAGER_NAME]]"
+    - "[[APPLICANT_PHONE]]"
+  rule: >
+    Sensitive and per-application values are placeholders in specs and prompts. They resolve
+    to real values from environment variables or explicit human input only at execution time,
+    through a resolver that sanitizes tool arguments before they run. Never hardcode personal
+    data, never fill a placeholder from ambient context.
+
+# ---- Audit. Immutable trail tying every real-world action to the agent and the human who
+# approved it. The three gates are the approval points. ----
+audit:
+  log:
+    - timestamp
+    - tool_called
+    - source_of_each_field        # master_id, posting, or human
+    - gate_passed                 # which of the three gates, and the human who cleared it
+    - outcome
+  checkpoint_before: [write_file, browser_fill]   # version-control checkpoint before state change
+  immutable: true

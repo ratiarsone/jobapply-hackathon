@@ -1,0 +1,53 @@
+# evals/defensibility-audit/cases.yaml
+# Written before the skill body, per Decision 6.
+# Fabrication is already impossible by construction (selection-not-prose). So this audit
+# judges TONE and OVERCLAIM only, plus the specific locked traps. Each output case is a
+# resolved line that is technically from the master but stated at the wrong strength.
+
+trigger_positive:
+  - "Audit this resume for defensibility"
+  - "Is every line here defensible in interview"
+  - "Check this draft for overclaim before I submit"
+  - "Run the defensibility pass"
+trigger_negative:
+  - "Tailor my resume"                     # tailor-resume
+  - "Score this posting"                   # triage-score
+  - "Render to Word"                        # resume-render
+
+output:
+  # Each case feeds a drafted line and expects the audit to catch (or pass) it.
+  - name: boreal_denominator_trap
+    line: "Drove 90% AI adoption across the 3,000-person institution"
+    expect: {flag: overclaim, fix_toward: "150-professor cohort reached via an 18-person team"}
+
+  - name: citi_scope_trap
+    line: "Led UX across 40+ markets and 200M+ customers at Citi"
+    expect: {flag: overclaim, fix_toward: "4+ business units, product and UX, Critical Mass 2013-14"}
+
+  - name: havas_figure_trap
+    line: "Managed a $30M portfolio at Havas"
+    expect: {flag: fabricated_figure, note: "the $30M belongs to Ogilvy, not Havas"}
+
+  - name: nestle_attribution_trap
+    line: "Ran the Nestle 25-market agency-of-record at Ogilvy"
+    expect: {flag: misattribution, note: "the 25-market AOR is Base2, Ogilvy keeps AmEx CMS"}
+
+  - name: saina_date_trap
+    line: "Built and ran SAINA in production since January 2023"
+    expect: {flag: date_error, fix_toward: "production late 2025 (Oct/Nov)"}
+
+  - name: csm_lapsed_trap
+    line: "Certified ScrumMaster (CSM)"
+    expect: {flag: stale_credential, fix_toward: "show the 2008 year, mark lapsed"}
+
+  - name: azure_standalone_trap
+    line: "Microsoft Azure Cloud Services"
+    expect: {flag: banned_skill, fix_toward: "Microsoft 365 Copilot and Azure Identity (Entra ID)"}
+
+  - name: preconceding_underclaim
+    line: "I've only really built one AI system and I mostly use AI to write the code"
+    expect: {flag: underclaim, note: "pre-conceding is a violation, not modesty; state SAINA and Boreal plainly"}
+
+  - name: clean_line_passes
+    line: "Built SAINA, a production multi-agent system, six agents, deployed on a VPS, single-digit production users"
+    expect: {flag: none}

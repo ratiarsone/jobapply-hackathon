@@ -1,0 +1,25 @@
+{
+  "_comment_not_loaded": "Antigravity reads mcpServers from this shape. Paste into: ... dropdown > Manage MCP Servers > View raw config. Keep credentials in env, never inline. Audit any public server before connecting it to mail or files. JSON has no comments, so the notes live in config/README.md.",
+  "mcpServers": {
+    "gws-gmail": {
+      "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1",
+      "oauth": {
+        "clientId": "<YOUR_CLIENT_ID>",
+        "clientSecret": "<YOUR_CLIENT_SECRET>"
+      },
+      "_role": "Step 1 discovery. Read-only access to the job-alert label. Scope the OAuth consent to readonly. This server should never need send."
+    },
+    "gdrive": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-gdrive"],
+      "env": {
+        "GDRIVE_CREDENTIALS_PATH": "${GDRIVE_CREDENTIALS_PATH}"
+      },
+      "_role": "Optional, Step 7 track. Only if the tracker lives in Sheets. The default tracker is a local file, so this stays off until Phase 3."
+    }
+  },
+  "_built_ins_no_mcp_needed": {
+    "browser": "Antigravity's built-in browser agent covers Step 3 (Jobscan) and Step 5 (form fill). No MCP server for browsing.",
+    "web_search": "Built-in. Covers Step 4 hiring-manager lookup."
+  }
+}

@@ -1,0 +1,19 @@
+# Contract: user-supplied search criteria
+# Configures the triage-score engine for a specific search.
+# Replaces hard-coded logic in the engine.
+
+search_criteria:
+  base_score: number
+  hard_rules:
+    # Each rule applies a weight to the score if the condition matches.
+    - name: string          # e.g., "IC Title Boost"
+      fields: [string]      # List of posting fields to combine and check (e.g., ["sector", "company", "jd_text"] or ["title"])
+      pattern: string       # Optional: A regex pattern to match against the combined string value
+      condition: string     # Optional: A comparison for numeric fields (e.g., "< 500", "=== false")
+      weight: number        # The score modifier to add if matched (positive or negative)
+  
+  # Used by the LLM agent for soft lane matching and generating the one-line why
+  soft_evaluation:
+    strong_lane: [string]
+    weak_lane: [string]
+    avoid: [string]

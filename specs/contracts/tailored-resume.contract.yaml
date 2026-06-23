@@ -1,0 +1,22 @@
+# RETIRED Contract: a tailored resume
+# REASON: The YAML id-selection schema is retired. We now output a text CV draft directly from the prose master and formatting guide.
+
+tailored_resume:
+  target_posting_id: string
+  profile_sentence:
+    composed_from: master              # only master facts plus profile_rules
+    years_clause_attaches_ai: false    # locked check; build fails if true
+  sections:
+    - name: string                     # e.g. Experience, Credentials
+      items:
+        - master_id: string            # MUST resolve in data/master-repo.yaml
+          emphasis: [string]           # which master sub-point ids to surface
+          order: int
+          rephrase_of_master: bool     # true if wording changed; audit checks tone only
+  excluded:
+    - master_id: string                # relevant entries deliberately left off
+      reason: string
+  invariants:
+    - "Every master_id and emphasis id resolves in the master. Build fails otherwise."
+    - "No field contains prose that is not derived from a resolved master entry."
+    - "Resume fits two pages. Render fails otherwise."

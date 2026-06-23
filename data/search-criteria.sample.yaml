@@ -1,0 +1,51 @@
+# search-criteria.sample.yaml
+# Replaces the legacy preference-profile.
+# This file provides all the scoring logic to the preference-free triage engine.
+# Contains no real person's data.
+
+base_score: 50
+
+hard_rules:
+  - name: "location fail (not Canada-remote)"
+    fields: ["location", "remote"]
+    # Special note: The engine can implement a custom location check or we can do it via a pattern on the 'location' field.
+    # For this sample, we'll assume a regex on location, but the original logic was complex (remote + canada).
+    # We will simulate it via a regex for simplicity or rely on the engine's interpretation.
+    pattern: "(?!.*(canada|ontario|toronto|remote)).*"
+    weight: -40
+
+  - name: "IC title boost"
+    fields: ["title"]
+    pattern: "(senior|staff|principal|lead|forward deployed|fde|solutions architect|applied ai)"
+    weight: 20
+
+  - name: "director/management shape"
+    fields: ["title"]
+    pattern: "\\bdirector\\b"
+    weight: -25
+
+  - name: "startup <500 (zero-response pattern)"
+    fields: ["company_size"]
+    condition: "< 500"
+    weight: -30
+
+  - name: "regulated/financial/bilingual"
+    fields: ["sector", "company", "jd_text"]
+    pattern: "(financial services|crown|regulated|bilingual|banque|assurance)"
+    weight: 15
+
+soft_evaluation:
+  strong_lane:
+    - "LLM and agentic AI engineering"
+    - "orchestration and integration (Node.js / TypeScript)"
+  weak_lane:
+    - "classical ML engineering (recommenders, Spark, Kafka, Kubernetes)"
+  avoid:
+    - "people-management-heavy roles"
+
+comp:
+  floor: "set your real floor in the gitignored criteria"
+  anchor: "top of posted band"
+
+banned_overclaim:
+  ref: "master/sample/master-repo.sample.txt (Critical Accuracy Rules)"

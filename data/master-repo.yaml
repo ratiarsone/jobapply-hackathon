@@ -1,0 +1,14 @@
+# RETIRED. Superseded by the prose master.
+#
+# The canonical source of facts is master/Master_Repository_CV_v9.txt, with
+# master/CV_FORMATTING_PROMPT_v3.md as the structure layer. This YAML master was
+# seeded from memory before the real master existed. It is retired to prevent a
+# second, drifting master (see the scope rule in CV_FORMATTING_PROMPT_v3.md, and
+# the v2-failed-this-way note).
+#
+# Do not read this file for facts. Do not maintain it. The schemas and contracts
+# under specs/ that reference it are illustrative only.
+
+status: retired
+canonical_master: master/Master_Repository_CV_v9.txt
+canonical_structure: master/CV_FORMATTING_PROMPT_v3.md

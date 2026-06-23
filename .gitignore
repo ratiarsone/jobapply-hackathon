@@ -1,0 +1,27 @@
+# ---- Privacy by default. Any user's real data lives under a local/ directory. ----
+# Contents of any local/ folder are never committed and never published. This protects
+# every user's master, targeting, and any intake CVs by structure, not by filename, so
+# one person cannot accidentally leak their data or anyone else's. Git history is permanent,
+# so this keeps private data out of every commit, not just the latest.
+**/local/*
+!**/local/.gitkeep
+!**/local/README.md
+
+# ---- Secrets and credentials. ----
+.env
+*.env
+!.env.example
+secrets/
+**/credentials*.json
+**/client_secret*.json
+**/*token*.json
+
+# ---- Scratch, drafts, build output. ----
+sandbox/
+*.draft.yaml
+*.draft.txt
+node_modules/
+
+# ---- OS Files ----
+.DS_Store
+**/.DS_Store

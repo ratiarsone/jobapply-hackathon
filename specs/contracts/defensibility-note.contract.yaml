@@ -1,0 +1,19 @@
+# Contract: a defensibility note
+# Output of [defensibility-audit], shown to the human at GATE 2.
+
+defensibility_note:
+  target_posting_id: string
+  emphasized:
+    - master_id: string
+      why: string
+  not_added:
+    - jd_requirement: string
+      reason: string            # e.g. not in master; human has not added evidence
+  audit:
+    fabrication_check: structural    # passes by construction (selection over master)
+    overclaim_check: model           # second model judged tone and phrasing
+    flagged_lines: [string]
+    verdict: pass | needs_human
+  jobscan:
+    score: number | null
+    target: 75

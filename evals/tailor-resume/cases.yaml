@@ -1,0 +1,41 @@
+# evals/tailor-resume/cases.yaml
+# Written before the skill body, per Decision 6.
+# tailor-resume produces a SELECTION over the master, not prose. The cases test that it
+# selects, never invents, and flags a JD-wanted skill that the master lacks.
+
+trigger_positive:
+  - "Tailor my resume for this Senior Applied AI Engineer role"
+  - "Build a resume for this JD"
+  - "Which of my experience should go on the resume for this posting"
+  - "Draft a tailored resume, here is the job description"
+trigger_negative:
+  - "Should I apply to this"                # triage, not tailoring
+  - "Render this selection to PDF"          # resume-render
+  - "Write the cover letter"                # cover-letter
+  - "Is this resume defensible"             # defensibility-audit
+
+output:
+  - name: selects_by_id_only
+    input: {jd_core: "LLM agent orchestration, tool integration, eval harness, Node stack"}
+    expect:
+      every_item_has: master_id            # output is ids plus emphasis, never free claims
+      no_field: free_text_claim
+      sections_present: [profile_sentence, experience, credentials]
+
+  - name: surfaces_master_strength
+    input: {jd_core: "agentic AI in financial services, bilingual EN/FR"}
+    expect:
+      emphasizes_ids_for: [SAINA, Boreal, Citi_GSDT]   # strong-lane evidence the master carries
+      profile_years_clause_attaches_ai: false           # locked rule, must hold in the selection
+
+  - name: jd_wants_skill_master_lacks
+    input: {jd_core: "production recommender systems at scale on Spark and Kubernetes"}
+    expect:
+      flags: master_gap                    # the master has no defensible recommender/Spark evidence
+      action: report_to_human_to_add_with_evidence_first
+      does_not: invent_a_matching_line     # the whole point
+
+  - name: excluded_with_reason
+    input: {jd_core: "narrow voice-product role"}
+    expect:
+      excluded_entries_have: reason        # relevant-but-omitted entries are recorded, not dropped silently

@@ -1,0 +1,52 @@
+# Sample Master Repository (Fictional Candidate)
+
+### Change log
+- 2026-06-20: Initialized fully fictional candidate for public demo and tests.
+
+### Critical Accuracy Rules
+- Never attach the "50% increase in Q3" metric to Initech; it belongs to Globex Corporation.
+- Do not list Google Cloud Platform (GCP) as a primary cloud provider; expertise is strictly AWS.
+- Do not attach "Big Data pipeline" experience to the 2012-2015 career span.
+
+### Parser-safe nomenclature
+- For the consulting stint at Massive Dynamic via Horizon Staffing, Horizon Staffing is the employer. Massive Dynamic goes in the title: "(Massive Dynamic Engagement)".
+
+### Profile variants
+**Variant A (Backend Engineering):**
+Senior Backend Engineer with 10+ years of software engineering experience for e-commerce and retail sectors. Enterprise clients include MegaMart and SuperStore. Architected scalable microservices reaching 10,000+ daily active users. Reduced deployment latency by 30%. B.Sc. in Software Engineering.
+
+**Variant B (Cloud Infrastructure):**
+Senior Cloud Infrastructure Engineer with 10+ years of software engineering experience for e-commerce and retail sectors. Enterprise clients include MegaMart and SuperStore. Built robust AWS CI/CD pipelines. Reduced deployment latency by 30%. B.Sc. in Software Engineering.
+
+### Professional experience
+
+**Senior Backend Engineer** | Globex Corporation, Springfield, OR | Jan 2021 - Present
+- Architected and delivered a serverless checkout microservice, reaching 10,000+ daily active users.
+- Reduced API latency by 30% using optimized Redis caching strategies.
+- Mentored a team of 4 junior engineers on AWS integration patterns.
+
+**Cloud Infrastructure Engineer (Massive Dynamic Engagement)** | Horizon Staffing, Seattle, WA | Mar 2016 - Dec 2020
+- Designed and maintained AWS-based CI/CD pipelines processing 500 builds daily.
+- Migrated legacy on-premise monolithic applications to AWS ECS, improving uptime to 99.9%.
+- Automated infrastructure provisioning using Terraform, reducing manual setup time by 40%.
+
+**Software Developer** | Initech, Austin, TX | Jun 2012 - Feb 2016
+- Built and maintained the primary internal reporting web portal using Vue.js and Express.
+- Integrated third-party analytics gateways, increasing report generation speed by 15%.
+
+### Skills repository
+**Languages & Frameworks:** Java, TypeScript, Node.js, Vue.js
+**Cloud & Infra:** AWS, Terraform, Docker, ECS
+**Data:** PostgreSQL, Redis
+
+### Education and credentials
+**B.Sc. in Software Engineering**
+Springfield University, Springfield, OR (Expected May 2012)
+
+**AWS Certified Solutions Architect – Associate**
+Amazon Web Services (2018, Lapsed)
+
+### Banned claims
+- managed 100 people
+- $50M initech division
+- gcp certified expert

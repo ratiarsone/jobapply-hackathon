@@ -1,0 +1,20 @@
+# Contract: a parsed posting
+# Output of [discover], input to [triage-score]. One object per posting.
+
+posting:
+  id: string                 # stable hash, used for dedupe and to link the resume
+  title: string
+  company: string
+  sector: string | null      # e.g. financial services, crown corp; null if unknown
+  company_size: int | null   # headcount if stated; null if unknown
+  location: string
+  remote: bool | null
+  comp:
+    min: number | null
+    max: number | null
+    currency: string | null  # never invented; null when the posting omits comp
+  req_id: string | null
+  url: string
+  sources: [string]          # all alert links that resolved to this posting (dedupe)
+  jd_text: string
+  jd_core: string            # the few sentences that describe the actual work

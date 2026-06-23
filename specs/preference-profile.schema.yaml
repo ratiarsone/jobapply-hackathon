@@ -1,0 +1,29 @@
+# Schema for data/preference-profile.yaml
+# Targeting rules. triage-score reads these. Edit here, not in prompts.
+
+role:
+  target_titles: [string]
+  shape: string
+  avoid: [string]
+  note: string
+
+location:
+  requirement: string
+  base: string
+
+comp:
+  floor_cad: number | "TODO"
+  anchor: string
+  probe_before_anchoring: [string]   # comp components to ask about before naming a number
+
+lane:
+  strong: [string]
+  weak: [string]
+  note: string
+
+signals:                              # scoring adjustments from observed response data
+  boost: [string]
+  penalize: [string]
+
+banned_overclaim:
+  ref: string                         # pointer to master-repo banned_claims

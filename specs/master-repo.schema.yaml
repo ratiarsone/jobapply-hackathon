@@ -1,0 +1,59 @@
+# Schema for data/master-repo.yaml
+# The fact corpus. Addressed by stable ids. A tailored resume selects over these.
+
+meta:
+  owner: string
+  application_name: string        # name used on cold applications
+  last_verified: date | "TODO"    # set when you audit the data file
+  languages: [string]
+
+profile_rules: [string]           # locked rules for composing the profile sentence
+
+education:
+  - id: string                    # e.g. edu.surrey
+    institution: string
+    credential: string
+    status: completed | in_progress
+    date_or_completion: string
+    note: string                  # optional, e.g. specialty and why it matters
+
+experience:
+  - id: string                    # e.g. exp.r3ve
+    org: string                   # the REAL employer; leads the ATS Company field
+    start: string
+    end: string | "present"
+    titles:
+      formal: string
+      engineering_facing: string  # optional approved reframe
+    summary: string
+    points:
+      - id: string                # e.g. exp.r3ve.p1, so emphasis can target sub-points
+        text: string
+        evidence: string          # how it is defensible in the room
+    clients: [string]             # named in description only, never the Company field
+    rules: [string]               # locked accuracy rules scoped to this entry
+
+credentials:                      # proof points that are not a single job
+  - id: string                    # e.g. cred.saina
+    name: string
+    summary: string
+    metrics: [string]
+    rules: [string]
+
+skills:
+  technical: [string]
+  constraints: [string]           # scope limits, e.g. how a skill may and may not be stated
+
+certifications:
+  - id: string
+    name: string
+    issuer: string
+    year: string
+    status: active | lapsed | in_progress
+    display_rule: string          # e.g. always show year, never present as active
+
+clearances: [string]
+
+banned_claims:                    # the locked negatives, enforced as data
+  - claim: string
+    rule: string                  # what is true instead, or why it is banned

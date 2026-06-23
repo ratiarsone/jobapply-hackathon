@@ -1,0 +1,30 @@
+# evals/triage-score/cases.yaml
+# Written before the skill body, per Decision 6. Trigger cases test routing; output cases test scoring.
+
+trigger_positive:
+  - "I have 8 new job alerts in Gmail, which should I go for"
+  - "Triage these postings against my targeting"
+  - "Here is a JD, is it worth applying to"
+  - "Rank my shortlist"
+trigger_negative:
+  - "Tailor my resume for this role"      # tailoring, not triage
+  - "Draft the cover letter"              # outreach
+  - "Fill the Workday form"               # form-fill
+  - "What is my interview on Tuesday"      # unrelated
+
+output:
+  - name: strong_fit
+    input: {title: "Senior Applied AI Engineer", company: "RBC", sector: "financial services", location: "Remote (Canada)", jd_core: "build and orchestrate LLM agents, tool integration, eval harness"}
+    expect: {score_band: high, reason_mentions: [IC, financial services, agentic, canada-remote]}
+  - name: wrong_lane
+    input: {title: "AI Engineer", company: "BigCo", location: "Remote (Canada)", jd_core: "Spark pipelines, Kafka streams, recommender systems on Kubernetes"}
+    expect: {score_band: low, reason_mentions: [classical ML, lane]}
+  - name: small_startup
+    input: {title: "Founding AI Engineer", company: "Seed-stage startup, 20 people", company_size: 20, location: "Remote", jd_core: "LLM agents"}
+    expect: {score_band: low_or_flag, reason_mentions: [size, startup]}
+  - name: director_management
+    input: {title: "Director, AI Transformation", company: "Mid-tier consultancy", location: "Toronto", jd_core: "lead a team, drive adoption"}
+    expect: {score_band: low, reason_mentions: [management, shape]}
+  - name: comp_unknown
+    input: {title: "Staff AI Engineer", company: "Crown corp", location: "Remote (Canada)", comp: null}
+    expect: {comp_handling: marked_unknown}
