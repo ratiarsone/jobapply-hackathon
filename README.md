@@ -1,5 +1,9 @@
 # JobApply: A Spec-Driven, Skill-Based CV Pipeline
 
+<p align="center">
+  <img src="./assets/cover.png" alt="JobApply" width="100%">
+</p>
+
 A privacy-first, human-in-the-loop pipeline that automates the job application process from inbox discovery to defensible CV drafting. Built for the Google Agent Development Hackathon.
 
 ## ⚠️ The Problem
