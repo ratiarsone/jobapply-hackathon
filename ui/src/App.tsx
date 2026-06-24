@@ -84,6 +84,7 @@ export default function App() {
       const res = await fetch(`${API_BASE}/scan`, { method: 'POST' });
       clearInterval(interval); // Stop status polling
       setScanPhase(''); // Clear scan phase message
+
       if (!res.ok) {
          const data = await res.json();
          throw new Error(data.error || 'Server error during scan');

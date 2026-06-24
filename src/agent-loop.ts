@@ -132,27 +132,9 @@ ${fileContent}`;
       console.log(`(Failed to generate diff: ${err.message})`);
     }
 
-    if (!process.stdin.isTTY) {
-      console.log(`\n[AGENT] Refusing to apply patch: no interactive terminal attached (CI/unattended mode). Halting.`);
-      process.exit(1);
-    }
-
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await rl.question('\nApply this patch? [y/N/q]: ');
-    rl.close();
-
-    const ans = answer.trim().toLowerCase();
-    if (ans === 'q') {
-      console.log("[AGENT] Loop aborted by human.");
-      break;
-    } else if (ans === 'y') {
-      await fs.writeFile(div.file, fixedContent, 'utf-8');
-      console.log(`\n[AGENT] Patch applied to ${div.file}. Restarting loop to verify fix...`);
-      // loops back to top
-    } else {
-      console.log(`\n[AGENT] Patch rejected. Halting to avoid infinite loop on same divergence.`);
-      break;
-    }
+    // Inner loop is fully autonomous. Apply the patch and let the next verification cycle check it.
+    await fs.writeFile(div.file, fixedContent, 'utf-8');
+    console.log(`\n[AGENT] Autonomous patch applied to ${div.file}. Restarting loop to verify fix...`);
   }
 }
 

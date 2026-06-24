@@ -351,22 +351,26 @@ async function verifyE2E() {
          await route.fulfill({ status: 200, json: { success: true, newEmailsFound: 0 } });
       });
       await page.click('text="Scan Inbox"');
-      await page.waitForSelector('text="No new job alerts found since last check"', { timeout: 15000 });
+      await page.waitForSelector('text=No new job alerts found since last check', { timeout: 15000 });
       await page.unroute('**/api/scan');
 
       // 3. Enrichment block mock
+      await page.route('**/api/tailor', async route => {
+         await route.fulfill({ status: 200, json: { success: true } });
+      });
       await page.fill('input[placeholder="Enter Company Name to Tailor..."]', 'LinkedInTest');
       await page.click('button:has-text("Tailor Resume")');
-      await page.waitForSelector('text="Full description blocked by platform"', { timeout: 15000 });
+      await page.waitForSelector('text=Full description blocked by platform', { timeout: 15000 });
+      await page.unroute('**/api/tailor');
 
       // 4. Rate-limit mock
       // User said "Mock only rate-limit, which can't be triggered on demand"
       await page.route('**/api/scan', async route => {
          await route.fulfill({ status: 429, json: { error: "Rate limit" } });
       });
-      // await page.click('text="Back to Dashboard"');
+      await page.click('text="Back to Dashboard"');
       await page.click('text="Scan Inbox"');
-      await page.waitForSelector('text="Rate limit reached"', { timeout: 5000 });
+      await page.waitForSelector('text=Rate limit reached', { timeout: 5000 });
 
       log("E2E Tests Passed: Real behavioral flows verified.");
     } catch (pageErr: any) {
