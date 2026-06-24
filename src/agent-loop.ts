@@ -41,12 +41,12 @@ async function runLoop() {
     }
 
     if (lastDivergenceCount !== -1) {
-      if (divergences.length > lastDivergenceCount) {
-        console.log(`\n[AGENT] REGRESSION DETECTED! Divergences increased from ${lastDivergenceCount} to ${divergences.length}. Rolling back...`);
+      if (divergences.length >= lastDivergenceCount) {
+        console.log(`\n[AGENT] REGRESSION DETECTED! Divergences did not decrease (was ${lastDivergenceCount}, now ${divergences.length}). Rolling back...`);
         execSync('git reset --hard HEAD && git clean -fd', { stdio: 'inherit' });
         console.log(`[AGENT] Rollback complete. Halting to avoid infinite regression loop.`);
         break;
-      } else if (divergences.length <= lastDivergenceCount) {
+      } else if (divergences.length < lastDivergenceCount) {
         try {
           const status = execSync('git status --porcelain', { encoding: 'utf-8' });
           if (status.trim()) {
