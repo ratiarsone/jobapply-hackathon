@@ -31,6 +31,12 @@ export default function App() {
   const fetchRankedList = async () => {
     try {
       const res = await fetch(`${API_BASE}/ranked`);
+      
+      if (res.status === 429) {
+        setRankedList('Rate limit reached');
+        return;
+      }
+      
       const data = await res.json();
       
       // Contract Violation Fix:
@@ -82,6 +88,15 @@ export default function App() {
 
     try {
       const res = await fetch(`${API_BASE}/scan`, { method: 'POST' });
+      
+      if (res.status === 429) {
+        clearInterval(interval);
+        setScanPhase('');
+        setScanMessage('Rate limit reached');
+        setIsScanning(false);
+        return;
+      }
+
       clearInterval(interval); // Stop status polling
       setScanPhase(''); // Clear scan phase message
 
@@ -121,6 +136,12 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId })
       });
+
+      if (postRes.status === 429) {
+        setDraftContent('Rate limit reached');
+        return;
+      }
+
       if (!postRes.ok) {
          const data = await postRes.json();
          throw new Error(data.error || 'Tailor server error');
@@ -136,8 +157,9 @@ export default function App() {
       setDraftPath(data.draftPath);
     } catch (e: any) {
       alert(`Tailor failed: ${e.message}`);
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const handleAudit = async () => {
@@ -148,6 +170,13 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ draftPath })
       });
+
+      if (postRes.status === 429) {
+        setAuditContent('Rate limit reached');
+        setView('audit');
+        return;
+      }
+
       if (!postRes.ok) {
          const data = await postRes.json();
          throw new Error(data.error || 'Audit server error');
@@ -161,8 +190,9 @@ export default function App() {
       setView('audit');
     } catch (e: any) {
       alert(`Audit failed: ${e.message}`);
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   return (
