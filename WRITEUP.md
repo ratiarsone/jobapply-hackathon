@@ -10,38 +10,47 @@ Applying for specialized roles requires bypassing Applicant Tracking Systems (AT
 ## The Solution: A Personal Concierge Agent
 **JobApply** is a completely localized, privacy-first pipeline designed for the Concierge Agents track. A concierge agent is fundamentally different from a public chatbot: it acts on behalf of a single user, orchestrating tasks across their private data ecosystem. 
 
-Because it handles highly sensitive career data, JobApply lives entirely on the user's machine. It connects a user's private inbox to their private Master CV without ever routing that data to a third-party database. We achieved this through "privacy by pattern": all personal information is stored within `/local/` and `/secrets/` directories that are strictly enforced by `.gitignore`. The code can be shared, but the data never leaves the user's environment.
+Because it handles highly sensitive career data, JobApply lives entirely on the user's machine, packaged with a clean React dashboard and Express backend. It connects a user's private inbox to their private Master CV without ever routing that data to a third-party database. We achieved this through "privacy by pattern": all personal information is stored within `/local/` and `/secrets/` directories that are strictly enforced by `.gitignore`.
 
 ## Architecture & The Three Human Gates
-When an agent automates high-stakes tasks like job applications, autonomous submission is unacceptable. The scripts do the heavy lifting, but the human retains absolute veto power at three critical gates:
+When an agent automates high-stakes tasks like job applications, autonomous submission is unacceptable. The scripts do the heavy lifting, but the human retains absolute veto power at three critical gates in the UI:
 
 ### Gate 1: Triage & Discovery
 - **Discovery (`scan`):** A robust local script uses safe IMAP `EXAMINE` mode to pull new job alerts directly from the user's Gmail.
 - **Enrichment (`enrich`):** It bypasses simple anti-scraping walls using a headless Playwright browser to extract the full Job Description.
-- **Triage (`triage-score`):** Gemini scores the role against the user's explicitly defined targeting criteria. The agent produces a ranked list and recommends an action (Apply, Consider, Skip), but the pipeline halts here. **The human must review and select a job to pursue.**
+- **Triage (`triage-score`):** Gemini scores the role against the user's explicitly defined targeting criteria. The agent produces a Ranked Triage List displayed on the dashboard, but the pipeline halts here. **The human must review and select a job to pursue.**
 
 ### Gate 2: Tailoring & Audit
-- **Tailoring (`tailor`):** Once a job is selected, the tailor skill merges the specific Job Description with the user's prose Master CV and a strict Formatting Guide. Crucially, it is tightly constrained by specific markdown instructions to draw *only* from actual facts, producing a customized markdown CV.
-- **Defensibility Audit (`audit`):** Once the draft is generated, this skill acts as a red-team reviewer. It compares the tailored draft against the Master CV, enforcing predefined "Locked Traps" (e.g., ensuring a candidate's brief experience with a technology isn't erroneously applied to their entire 15-year career history). It surfaces any overclaims or tone issues. **The human reads the defensibility note and approves the draft.**
+- **Tailoring (`tailor`):** Once a job is selected, the tailor skill merges the specific Job Description with the user's prose Master CV and a strict Formatting Guide. Crucially, it is tightly constrained to draw *only* from actual facts, producing a customized draft.
+- **Defensibility Audit (`audit`):** This is the core innovation. Once the draft is generated, a red-team LLM runs a defensibility check. It compares the tailored draft against the Master CV, strictly enforcing predefined "Locked Traps" (e.g., catching absolute string bans like a "3,000-person institution" claim). **The human reads the split-view defensibility note and approves the draft.**
 
 ### Gate 3: Submission
 - **Final Review & Submit:** The final, vetted markdown resume is approved. The human performs a final visual review and manually submits the application to the employer.
 
-## Key Engineering Decisions & Real Constraints
+## Spec-Driven Development: The Metaloop
+JobApply isn't just an application; it's an architectural proof of **Spec-Driven Agentic Coding**.
+
+Instead of writing application code manually, we built an autonomous "metaloop". The source of truth for the system is a suite of strict behavioral contracts defined in `src/verify.ts`. We specify exactly how the UI should handle missing compensation strings, rate limits, or anti-scraping blocks. 
+
+The metaloop then runs a continuous, autonomous cycle:
+1. It runs the E2E E2E contracts.
+2. If a contract fails, an AI sub-agent reads the failure trace.
+3. The agent patches the React frontend or Express backend.
+4. It auto-commits the fix and re-runs the verifier.
+
+Safety is guaranteed not by human hand-holding, but by the rigor of the spec and automatic `git rollback` on regressions. This means the code is simply a regenerable byproduct of a perfected specification.
+
+## Key Engineering Decisions
 
 ### 1. The OAuth Restricted-Scope Wall vs. Local IMAP
-Initially, the architecture called for using the Gmail API via a standard Google Cloud OAuth app to read job alerts. However, reading a user's inbox requires restricted scopes. Publishing an app with these scopes requires a lengthy, expensive security verification process, which defeats the purpose of an accessible, open-source personal tool. 
-**The Pivot:** I shifted to a local IMAP script using an App Password. To maintain the rigorous security posture expected of an OAuth integration, the script enforces read-only safety by using IMAP `EXAMINE` mode and issuing only read operations. Since the App Password grants full mailbox access, this is a behavioral enforcement rather than a physical impossibility, but it ensures the integrity of the user's inbox is preserved.
+Reading a user's inbox requires restricted Google OAuth scopes. Publishing an app with these scopes requires a lengthy, expensive security verification process. 
+**The Pivot:** We shifted to a local IMAP script using an App Password, enforcing read-only safety by using IMAP `EXAMINE` mode.
 
 ### 2. Best-Effort Scraping & Honest Limits
-Job boards actively deploy countermeasures against scraping. While the enrichment step uses Playwright to render JavaScript and pull full job descriptions, platforms like LinkedIn aggressively block headless browsers with authentication walls and CAPTCHAs.
-**The Decision:** Rather than building fragile, cat-and-mouse workarounds that inevitably break, the pipeline accepts this honest limit. If a source blocks the headless browser, the agent gracefully falls back to scoring the job based solely on the email stub (title and company).
-
-### 3. The Preference-Free Scoring Engine
-The triage engine (`score.mjs`) is intentionally deterministic and preference-free. The LLM holds no intrinsic biases, startup penalties, title boosts, or sector preferences. It strictly evaluates the posting against the user's runtime search criteria. If compensation is missing from a job description, the engine flags it as unknown rather than attempting to guess or invent a number.
+Job boards actively deploy countermeasures against scraping. 
+**The Decision:** Rather than building fragile workarounds, the pipeline accepts this honest limit. If LinkedIn blocks the headless browser, the backend flags `enrichment_blocked`, and the UI gracefully warns the user that scoring was based solely on the email stub.
 
 ## Mapping to Required Concepts
-
-- **Agent Skills:** The system is modularized into distinct, highly constrained skills (`discover`, `tailor-resume`, `defensibility-audit`). Each skill has a strict input/output contract, preventing scope creep and ensuring predictable LLM behavior.
-- **Antigravity:** The entire pipeline was developed and refined using Antigravity. Its agent-assisted IDE environment was instrumental in iterating on the strict prompt constraints and the deterministic linter logic.
-- **Security & Privacy:** JobApply is defined by its security posture. The directory-pattern `.gitignore` excludes all `/local/` and `/secrets/` directories from version control. The read-only IMAP connection protects the inbox. Most importantly, the combination of verbatim-prompt constraints and the defensibility audit mitigates the risk of deploying hallucinated facts to a potential employer.
+- **Agent Skills:** The system is modularized into distinct, highly constrained skills (`discover`, `tailor-resume`, `defensibility-audit`). Each skill has a strict input/output contract.
+- **Antigravity:** The entire pipeline, including the UI and the metaloop, was developed using Antigravity.
+- **Security & Privacy:** The directory-pattern `.gitignore` excludes all personal data, and the rigorous defensibility audit mitigates the risk of hallucinated facts.
