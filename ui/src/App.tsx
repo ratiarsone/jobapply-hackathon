@@ -55,7 +55,15 @@ export default function App() {
           if (job.compensation === null) {
             compensationDisplay = 'Unknown';
           } else if (typeof job.compensation === 'object') {
-            compensationDisplay = JSON.stringify(job.compensation);
+            const compObj = job.compensation as any;
+            if (compObj.min && compObj.max) {
+              const formatNum = (n: number) => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n}`;
+              compensationDisplay = `${formatNum(compObj.min)} - ${formatNum(compObj.max)}`;
+            } else if (compObj.min) {
+              compensationDisplay = `$${compObj.min}+`;
+            } else {
+              compensationDisplay = JSON.stringify(job.compensation);
+            }
           } else if (job.compensation) {
             compensationDisplay = job.compensation;
           }
