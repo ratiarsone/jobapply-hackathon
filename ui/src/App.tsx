@@ -51,7 +51,14 @@ export default function App() {
           const title = job.title || 'Unknown Title';
           
           // Handle null compensation as per contract: render 'Unknown'
-          const compensationDisplay = job.compensation === null ? 'Unknown' : (job.compensation || 'Not specified');
+          let compensationDisplay = 'Not specified';
+          if (job.compensation === null) {
+            compensationDisplay = 'Unknown';
+          } else if (typeof job.compensation === 'object') {
+            compensationDisplay = JSON.stringify(job.compensation);
+          } else if (job.compensation) {
+            compensationDisplay = job.compensation;
+          }
           
           return `- **${company}** (${title}) - Compensation: ${compensationDisplay}`;
         });
@@ -149,11 +156,11 @@ export default function App() {
       const res = await fetch(`${API_BASE}/draft?company=${encodeURIComponent(jobId)}`);
       const data = await res.json();
       // Contract Violation Fix: Re-introducing enrichment_blocked check
+      let displayContent = data.draft;
       if (data.enrichment_blocked) {
-        setDraftContent('Full description blocked by platform. Scored based on email stub.');
-      } else {
-        setDraftContent(data.draft);
+        displayContent = '> **Warning:** Full description blocked by platform. Scored based on email stub.\n\n' + displayContent;
       }
+      setDraftContent(displayContent);
       setDraftPath(data.draftPath);
     } catch (e: any) {
       alert(`Tailor failed: ${e.message}`);

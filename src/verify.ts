@@ -177,7 +177,8 @@ async function verifyUXContracts() {
       // Check missing comp logic
       const hasStrictCompCheck = content.match(/compensation\s*===\s*null/) || content.match(/!\w+\.compensation/);
       const rendersUnknown = content.match(/['"`]Unknown['"`]/) || content.match(/>Unknown</);
-      if (hasStrictCompCheck && rendersUnknown) {
+      const handlesObjectComp = content.match(/typeof\s+[^=]+\.compensation\s*===\s*['"`]object['"`]/);
+      if (hasStrictCompCheck && rendersUnknown && handlesObjectComp) {
         compHandled = true;
       }
 
@@ -217,7 +218,7 @@ async function verifyUXContracts() {
     if (uiFiles.length > 0 && !compHandled) {
       allDivergences.push({
         type: 'behavior', file: uiFiles[0],
-        message: "UX Contract Violation: UI must handle the ACTUAL structural shape of missing compensation from postings_enriched.json (where `compensation` is strictly `null`) and render 'Unknown'. Must use a strict strict structural check."
+        message: "UX Contract Violation: UI must handle the ACTUAL structural shape of missing compensation from postings_enriched.json (where `compensation` is strictly `null` rendering 'Unknown', and where it is an `object` handling it via JSON.stringify or specific mapping). Must use a strict structural check."
       });
     }
 
@@ -237,10 +238,11 @@ async function verifyUXContracts() {
     
     const handlesEnrichmentFailure = appTsxContent.match(/Full description blocked by platform\.\s*Scored based on email stub\./i);
     const checksEnrichmentBlockedFlag = appTsxContent.match(/data\.enrichment_blocked/);
-    if (uiFiles.length > 0 && (!handlesEnrichmentFailure || !checksEnrichmentBlockedFlag)) {
+    const prependsEnrichmentFailure = appTsxContent.match(/['"`][^'"`]*blocked by platform[^'"`]*['"`]\s*\+\s*[^;]+/i) || appTsxContent.match(/draft\s*=\s*['"`][^'"`]*blocked[^'"`]*['"`]\s*\+\s*data\.draft/i) || appTsxContent.match(/displayContent\s*=\s*['"`][^'"`]*blocked[^'"`]*['"`]\s*\+\s*displayContent/i);
+    if (uiFiles.length > 0 && (!handlesEnrichmentFailure || !checksEnrichmentBlockedFlag || !prependsEnrichmentFailure)) {
       allDivergences.push({
         type: 'behavior', file: appTsxPath,
-        message: "UX Contract Violation: UI must handle enrichment failures by checking `data.enrichment_blocked` from the backend and rendering 'Full description blocked by platform. Scored based on email stub.' instead of the draft content."
+        message: "UX Contract Violation: UI must handle enrichment failures by checking `data.enrichment_blocked` from the backend and PREPENDING 'Full description blocked by platform. Scored based on email stub.' to the draft content, NOT replacing it entirely."
       });
     }
 
