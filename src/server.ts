@@ -167,6 +167,6 @@ app.get('/api/draft', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, 'localhost', () => {
-    console.log(`JobApply API server running on http://localhost:${PORT}`);
+app.listen(PORT, '127.0.0.1', () => {
+    console.log(`JobApply API server running on http://127.0.0.1:${PORT}`);
 });
