@@ -244,8 +244,17 @@ async function verifyUXContracts() {
       });
     }
 
-    // INTENTIONAL SPEC HOLE: The rate limit contract has been removed.
-    // The inner loop will pass, but the E2E test will fail.
+    // Rate limit structural check
+    const handlesRateLimitCorrectly = appTsxContent.match(
+      /if\s*\([\s\S]*?(?:res|response)\.status\s*(===|==)\s*429[\s\S]*?\)\s*\{[\s\S]*?set\w+\([\s\S]*?['"`]Rate limit reached/i
+    );
+    
+    if (uiFiles.length > 0 && !handlesRateLimitCorrectly) {
+        allDivergences.push({
+            type: 'behavior', file: appTsxPath,
+            message: "UX Contract Violation: UI must handle API rate limit errors (HTTP 429). The fetch logic must explicitly check `res.status === 429` and set the state message 'Rate limit reached'."
+        });
+    }
   } catch (e) {
     allDivergences.push({
       type: 'behavior', file: path.join(process.cwd(), 'ui', 'src', 'App.tsx'),
@@ -338,17 +347,17 @@ async function verifyE2E() {
       // The original block 1 already did page.goto and checked rootExists.
       
       // 2. Empty scan (no emails mock)
-      // await page.route('**/api/scan', async route => {
-      //    await route.fulfill({ status: 200, json: { success: true, newEmailsFound: 0 } });
-      // });
-      // await page.click('text="Scan Inbox"');
-      // await page.waitForSelector('text="No new job alerts found since last check"', { timeout: 15000 });
-      // await page.unroute('**/api/scan');
+      await page.route('**/api/scan', async route => {
+         await route.fulfill({ status: 200, json: { success: true, newEmailsFound: 0 } });
+      });
+      await page.click('text="Scan Inbox"');
+      await page.waitForSelector('text="No new job alerts found since last check"', { timeout: 15000 });
+      await page.unroute('**/api/scan');
 
       // 3. Enrichment block mock
-      // await page.fill('input[placeholder="Enter Company Name to Tailor..."]', 'LinkedInTest');
-      // await page.click('button:has-text("Tailor Resume")');
-      // await page.waitForSelector('text="Full description blocked by platform"', { timeout: 15000 });
+      await page.fill('input[placeholder="Enter Company Name to Tailor..."]', 'LinkedInTest');
+      await page.click('button:has-text("Tailor Resume")');
+      await page.waitForSelector('text="Full description blocked by platform"', { timeout: 15000 });
 
       // 4. Rate-limit mock
       // User said "Mock only rate-limit, which can't be triggered on demand"
