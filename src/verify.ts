@@ -261,8 +261,8 @@ async function verifyIntegration() {
   try {
     serverProcess = spawn('npx', ['tsx', serverPath], { env: process.env, stdio: 'ignore' });
     
-    // Wait for server to boot
-    await new Promise(r => setTimeout(r, 2000));
+    // Wait for server to boot (give tsx extra time)
+    await new Promise(r => setTimeout(r, 4000));
     
     // Test /api/ranked
     const rankedRes = await fetch(`http://127.0.0.1:${port}/api/ranked`);

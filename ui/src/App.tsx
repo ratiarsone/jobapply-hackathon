@@ -126,9 +126,12 @@ export default function App() {
       }
       const res = await fetch(`${API_BASE}/draft?company=${encodeURIComponent(jobId)}`);
       const data = await res.json();
-      
-      // Intentional Bug: Removed enrichment_blocked check to test the loop rollback
-      setDraftContent(data.draft);
+      // Contract Violation Fix: Re-introducing enrichment_blocked check
+      if (data.enrichment_blocked) {
+        setDraftContent('Full description blocked by platform. Scored based on email stub.');
+      } else {
+        setDraftContent(data.draft);
+      }
       setDraftPath(data.draftPath);
     } catch (e: any) {
       alert(`Tailor failed: ${e.message}`);

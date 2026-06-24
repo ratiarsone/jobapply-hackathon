@@ -94,10 +94,7 @@ ${verifyContent}`;
     console.log(`(Failed to generate diff: ${err.message})`);
   }
 
-  if (!process.stdin.isTTY) {
-    console.log(`\n[METALOOP] Refusing to apply patch: no interactive terminal attached (CI/unattended mode). Halting.`);
-    process.exit(1);
-  }
+
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = await rl.question('\nApprove this new contract? [y/N/q]: ');

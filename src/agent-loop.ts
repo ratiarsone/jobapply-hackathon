@@ -107,16 +107,15 @@ ${fileContent}`;
     console.log(`[AGENT] Calling Gemini to generate a bounded patch for ${div.file}...`);
     let fixedContent = "";
     try {
-      fixedContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-flash");
+      fixedContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-pro");
       fixedContent = fixedContent.replace(/^```[\s\S]*?\n/, '').replace(/```$/, '');
-      // Intentional Bug to test rollback: inject a syntax error
-      fixedContent = "DELIBERATE_SYNTAX_ERROR_TO_TEST_ROLLBACK;\n" + fixedContent;
+      
+      console.log(`\n======================================================`);
     } catch (e: any) {
       console.error(`[AGENT] Failed to generate fix from Gemini: ${e.message}`);
       process.exit(1);
     }
 
-    console.log(`\n======================================================`);
     console.log(`[PROPOSED FIX FOR ${div.file}]`);
     console.log(`Reason: ${div.type === 'static' ? `Retired term '${div.term}' found` : `Behavioral failure: ${div.message}`}`);
     console.log(`======================================================`);
