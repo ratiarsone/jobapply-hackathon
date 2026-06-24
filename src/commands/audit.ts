@@ -14,16 +14,14 @@ export async function runAudit(draftPath: string) {
   try {
     draftText = await fs.readFile(fullDraftPath, 'utf-8');
   } catch (err) {
-    console.error(`Could not read draft file at ${fullDraftPath}.`);
-    process.exit(1);
+    throw new Error(`Could not read draft file at ${fullDraftPath}.`);
   }
 
   // 2. Load user specs
   const masterPath = process.env.MASTER_PATH;
 
   if (!masterPath) {
-    console.error("Please ensure MASTER_PATH is set in your .env");
-    process.exit(1);
+    throw new Error("Please ensure MASTER_PATH is set in your .env");
   }
 
   const masterCv = await fs.readFile(masterPath, 'utf-8');

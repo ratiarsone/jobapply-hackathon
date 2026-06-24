@@ -41,14 +41,20 @@ async function main() {
     for (const posting of postings) {
         console.log(`\nEvaluating: ${posting.title} at ${posting.company}`);
 
+        // Initialize enrichment_blocked to false for each posting, unless explicitly set to true below.
+        // This ensures the field is always present and reflects the current enrichment attempt status.
+        posting.enrichment_blocked = false;
+
         // 1. LinkedIn Limitation
         if (posting.url && posting.url.toLowerCase().includes('linkedin.com')) {
             console.log(" -> SKIPPED (LinkedIn URLs aggressively block headless browsers. Degraded to stub-only scoring.)");
+            posting.enrichment_blocked = true; // Contract: Set enrichment_blocked = true
             continue;
         }
 
         if (!posting.url) {
             console.log(" -> SKIPPED (No URL provided)");
+            posting.enrichment_blocked = true; // Contract: Set enrichment_blocked = true
             continue;
         }
 
@@ -71,12 +77,15 @@ async function main() {
                 // Store the full text
                 posting.jd_text = bodyText.trim().replace(/\n{3,}/g, '\n\n');
                 console.log(` -> SUCCESS: Extracted ${posting.jd_text.length} characters of JD.`);
+                // enrichment_blocked remains false as it was successful
             } else {
                 console.log(" -> WARNING: Fetched page yielded very little text. Anti-scraping wall?");
+                posting.enrichment_blocked = true; // Contract: Set enrichment_blocked = true for very little text
             }
 
         } catch (fetchErr: any) {
             console.log(` -> FAILED: ${fetchErr.message}`);
+            posting.enrichment_blocked = true; // Contract: Set enrichment_blocked = true on error
         }
     }
 

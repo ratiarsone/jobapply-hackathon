@@ -13,7 +13,7 @@ This is a multi-user tool. The source of facts is the running user's own master 
 - `master/template/master-template.md`: empty structure a new user fills.
 - `master/sample/master-repo.sample.txt`: fictional candidate, the public default and demo data.
 - `master/local/`: a real master, gitignored, private.
-- `data/preference-profile.sample.yaml`: public sample targeting. `data/local/preference-profile.yaml`: a real one, gitignored.
+- `data/search-criteria.sample.yaml`: public sample targeting. `data/local/search-criteria.yaml`: a real one, gitignored.
 
 Privacy is by directory pattern: anything under `local/` or `secrets/` is gitignored, so every user's data is private and the public repo carries only template, sample, and methodology. `data/master-repo.yaml` is retired.
 
@@ -25,7 +25,7 @@ Privacy is by directory pattern: anything under `local/` or `secrets/` is gitign
 ## What is built
 
 - Spec layer: `specs/overview.md`, the two schemas, Gherkin scenarios for Steps 1 to 6, three contracts.
-- Data: `data/master-repo.yaml` (seeded starter, needs human verification: `meta.last_verified` and `comp.floor_cad` are TODO), `data/preference-profile.yaml`.
+- Data: `data/master-repo.yaml` (seeded starter, needs human verification: `meta.last_verified` and `comp.floor_cad` are TODO), `data/search-criteria.yaml`.
 - Skills, all nine written:
   - Phase 1, full bodies: `triage-score` (read-only, with `scripts/score.mjs`, tested), `tailor-resume` (draft), `resume-render` (deterministic, with `scripts/resolve.mjs`, tested), `defensibility-audit` (read-only, tone and locked-trap check).
   - Phase 2/3, routing skeletons with build-status gating: `cover-letter`, `inmail-outreach`, `form-fill`, `final-check`, `track`. Each says queued and names what to build first.

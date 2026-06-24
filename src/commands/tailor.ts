@@ -15,8 +15,7 @@ export async function runTailor(jobId: string) {
     const data = await fs.readFile(postingsPath, 'utf-8');
     postings = JSON.parse(data);
   } catch (err) {
-    console.error("Could not read postings_enriched.json. Have you run `jobapply scan` yet?");
-    process.exit(1);
+    throw new Error("Could not read postings_enriched.json. Have you run `jobapply scan` yet?");
   }
 
   // 2. Find the matching posting (case-insensitive match against company or title)
@@ -27,8 +26,7 @@ export async function runTailor(jobId: string) {
   );
 
   if (!posting) {
-    console.error(`Could not find a posting matching "${jobId}" in postings_enriched.json.`);
-    process.exit(1);
+    throw new Error(`Could not find a posting matching "${jobId}" in postings_enriched.json.`);
   }
 
   console.log(`Found matching posting: ${posting.title} at ${posting.company}`);
@@ -38,8 +36,7 @@ export async function runTailor(jobId: string) {
   const formattingGuidePath = process.env.FORMATTING_GUIDE_PATH;
 
   if (!masterPath || !formattingGuidePath) {
-    console.error("Please ensure MASTER_PATH and FORMATTING_GUIDE_PATH are set in your .env");
-    process.exit(1);
+    throw new Error("Please ensure MASTER_PATH and FORMATTING_GUIDE_PATH are set in your .env");
   }
 
   const masterCv = await fs.readFile(masterPath, 'utf-8');

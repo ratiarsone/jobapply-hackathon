@@ -9,26 +9,26 @@ Only Steps 1 to 3 are built (Phase 1). Run those through the tool. Do Steps 4 to
 
 ## The run
 
-1. Triage. Skill: `triage-score`. Input: new job-alert emails (Gmail, read-only) and `data/preference-profile.yaml`. Output: a ranked shortlist, each with a one-line why.
+1. Scan (Triage). Command: `jobapply scan`. Input: new job-alert emails (via IMAP) and `data/search-criteria.yaml`. Output: a ranked shortlist of roles, written to `data/local/ranked_list.md`.
    --- GATE 1 (human): pick which jobs to pursue. The tool does not choose for you. ---
 
-2. Tailor. Skill: `tailor-resume`. Input: the chosen JD and `data/master-repo.yaml`. Output: a selection over the master (ids, emphasis, order, excluded-with-reason). If the JD wants a skill the master lacks, the tool flags it here. Add it to the master with real evidence first, or proceed without it. No invented lines.
+2. Tailor. Command: `jobapply tailor <job-id>`. Input: the chosen JD and `MASTER_PATH`. Output: a raw markdown draft tailored to the role, written to `data/local/drafts/`.
+   --- GATE 2 (human): review the raw draft before defensibility audit. ---
 
-3. Render. Skill: `resume-render`. Input: the selection. It resolves every id and enforces the invariants (ids resolve, master-only content, two pages, no AI in the years clause, Company-first, no banned strings). If a check fails it stops and names the failure. Output: the resume document.
+3. Audit (Defensibility). Command: `jobapply audit <draft-file>`. Input: the markdown draft and `MASTER_PATH`. It judges tone and overclaim and runs the locked-trap list. Output: a defensibility note (emphasized, omitted and why, flags with fixes).
+   --- GATE 3 (human): read the note, apply the fixes, and use the final vetted resume to apply. ---
 
-4. Defensibility. Skill: `defensibility-audit`. Input: the resolved resume and the master. It judges tone and overclaim and runs the locked-trap list. Output: a defensibility note (emphasized, omitted and why, flags with fixes).
-   --- GATE 2 (human): read the note, approve the vetted resume. This is the resume you apply with. ---
+## Phase 2 & 3 (Unbuilt / Manual)
 
-   [Phase 1 ends here. Below is built in Phase 2 and Phase 3. Do it by hand until then.]
+The following steps are conceptual or planned for future phases. For now, perform these by hand:
 
-5. Outreach. Skills: `cover-letter`, then `inmail-outreach`. Input: the vetted resume, the JD, the master, web lookup for the hiring manager one level up. Output: a cover-letter draft, an InMail draft (subject `Applied for [Exact Role Title]`, two to three sentences, close with the flag line, no meeting ask), and the same-day blank-connection-request reminder. Drafts only. The human sends.
-
-6. Form fill. Skill: `form-fill`. Runs under `config/policies.yaml`: isolated browser profile, every field sourced from a master id or the posting or human input, required-but-unsourced fields surfaced not invented, submit blocked. Output: a filled, unsubmitted form.
-
-7. Final check and submit. Skill: `final-check`. Input: the filled form and the vetted resume. Output: a go/no-go report (fields match the vetted resume, no errors, no leaked client name, nothing overclaimed).
-   --- GATE 3 (human): review and click submit. No autonomous submission, ever. ---
-
-8. Track. Skill: `track`. Input: the submitted application's details. Output: one row in the tracker (company, role, req id, date, status, resume version, defensibility note, contact, follow-up dates).
+4. Render: Turn the markdown draft into a PDF/DOCX. (The `resume-render` skill is unbuilt in the CLI orchestration).
+5. Outreach: Draft a cover letter and InMail outreach (`cover-letter`, `inmail-outreach`).
+6. Form fill: Run an isolated browser profile to fill an ATS form. (`form-fill`).
+7. Final check and submit: Go/no-go report before manual submission (`final-check`).
+8. Track: Log the submitted application's details (`track`).
 
 ## What the pipeline does not do
 It does not hit submit, and it does not follow up. Those stay the human's. The tool turns a four-hour application into a thirty-minute rep. It does not do the rep for you.
+
+(Note: targeting used to use search-criteria but was updated)

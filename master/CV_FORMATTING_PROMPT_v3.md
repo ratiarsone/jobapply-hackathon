@@ -1,6 +1,6 @@
 # CV FORMATTING PROMPT v3: STRUCTURE + PROCESS ONLY
 
-Use this prompt when building or tailoring any CV for Ed Ratiarson. Target: Jobscan 75%+ floor, 100 achievable.
+Use this prompt when building or tailoring any CV for [Candidate Name]. Target: Jobscan 75%+ floor, 100 achievable.
 
 **SCOPE RULE.** This document contains formatting and process instructions only. ALL content (titles, employers, dates, metrics, client lists, approved phrasings, accuracy rules) lives in the current Master Repository and is used verbatim from there. If a fact appears in this document, that is a defect: migrate it to the master and delete it here. v2 failed because it held content that went stale while the master moved on.
 

@@ -33,7 +33,7 @@ The system does the labor; the human retains absolute veto power at exactly thre
 The tool is strictly person-agnostic and multi-user. A new user configures the tool by setting the following environment variables in their `.env` file:
 ```env
 MASTER_PATH=./master/local/My_Master_CV.txt
-SEARCH_CRITERIA_PATH=./master/local/My_Search_Criteria.yaml
+SEARCH_CRITERIA_PATH=./data/search-criteria.sample.yaml
 FORMATTING_GUIDE_PATH=./master/CV_FORMATTING_PROMPT_v3.md
 
 # Gmail Integration (Safe Read-Only)

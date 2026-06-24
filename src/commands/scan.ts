@@ -16,7 +16,7 @@ export async function runScan(options: any = {}) {
 
   // Phase A: Discover
   console.log("\n--- Phase A: Discover ---");
-  console.log("Fetching emails via IMAP...");
+  console.log("Starting email scan for new job alerts...");
   const discoverScript = path.join(process.cwd(), '.agents', 'skills', 'discover', 'scripts', 'imap-reader.ts');
   const sinceArg = options.since ? ` --since ${options.since}` : '';
   const discoverOutputRaw = execSync(`npx tsx "${discoverScript}"${sinceArg}`, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -140,4 +140,6 @@ ${JSON.stringify(hardScoredPostings, null, 2)}`;
   console.log(`Ranked list generated at: ${rankedListFile}`);
   console.log("Please review the list and run `jobapply tailor <job-id>` for the roles you wish to pursue.");
   console.log("=================================\n");
+  
+  return emailCount;
 }

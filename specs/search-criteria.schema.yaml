@@ -1,4 +1,4 @@
-# Schema for data/preference-profile.yaml
+# Schema for data/search-criteria.yaml
 # Targeting rules. triage-score reads these. Edit here, not in prompts.
 
 role:

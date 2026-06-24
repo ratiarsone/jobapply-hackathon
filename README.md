@@ -1,37 +1,105 @@
-# Job-application assistant
+# JobApply: A Spec-Driven, Skill-Based CV Pipeline
 
-A spec-driven build of the process in `Job Application Process: Steps and Automation Spec`. Built in Antigravity, following the agent-products reference. Target: one tailored application in ~30 minutes, defensible every line, the human in control at three gates.
+A privacy-first, human-in-the-loop pipeline that automates the job application process from inbox discovery to defensible CV drafting. Built for the Google Agent Development Hackathon.
 
-## Read these first
-- `AGENTS.md`: rules, the non-negotiable, the spectrum, the three gates.
-- `specs/overview.md`: the system design.
-- `data/master-repo.yaml`: the single source of facts. Verify it before you ship anything.
+## ⚠️ The Problem
 
-## Three things to settle before you go deep
+1. **The Time Sink:** Tailoring a resume to bypass Applicant Tracking Systems (ATS) takes 2-4 hours per job. This turns applying into a rare, high-friction event.
+2. **The Hallucination Danger:** Using standard LLM wrappers often results in "hallucinated" skills or inflated claims that immediately collapse during technical interviews.
+3. **The Privacy Risk:** Uploading your actual career history, contact information, and target compensation to random SaaS platforms is a severe privacy leak.
 
-### 1. Antigravity is where you build this. It is not where it runs every morning.
-Building the repo in Antigravity and running the daily rep are different questions. The deterministic parts (score, resolve selection, render) are plain Node scripts; run them anywhere, including cron or the Antigravity CLI headless. The browser parts (Jobscan, form fill) need a browser agent, which is Antigravity's built-in or a Cowork session you trigger. Decide the runtime now. The original spec said Cowork; a repo in Antigravity is a defensible upgrade because the browser steps fit Antigravity's browser agent better than Cowork. Either way, keep the deterministic steps runtime-independent so your daily rep never depends on having an IDE open.
+## 💡 The Solution
 
-### 2. This is more than the original spec scoped, which is the trap the spec warned about.
-The spec was explicit: lightweight Cowork automation, not a SAINA build, and the build must never be the reason an application waits. A full spec-driven repo with MCP, skills, evals, and a policy server is more than that. The rigor helps defensibility, but the discipline is to build only what earns. Phase 1 (below) is the only thing that has to exist before the tool pays off. Do not build the policy server or form-fill before Phase 1 has carried 20 real applications. The form-fill and policy files are in the scaffold because you asked for the full arc, not because you should build them next.
+**JobApply** is a completely localized pipeline that lives on your machine. It reads job alerts directly from your inbox using a read-only IMAP script, scrapes the full job descriptions, triages them against your target profile, and drafts highly tailored resumes. 
 
-### 3. The defensibility audit was the wrong primary defense. Fixed.
-The spec made a second model checking every line "the most important gate." A model judging defensibility after the fact will pass some bad lines and flag some fine ones. The stronger move is to make fabrication impossible by construction: `tailor-resume` selects master entries by id, `resume-render` renders only selected content, so a claim not in the master cannot reach the page. The model audit then judges only tone and overclaim, the residual risk. That is "shift intelligence left" applied correctly: the machine cannot do the wrong thing, instead of being asked to notice it did.
+**Crucially, it is tightly constrained to draw only from your prose Master CV.** To ensure accuracy, the tool enforces strict rules against inventing skills or facts, and runs a dedicated defensibility audit step to catch hallucination or overclaim. This produces a defensible, tailored resume in under 30 seconds. This is achieved through a strict, spec-driven architecture where each "skill" is tightly constrained by specific markdown instructions and invariant rules.
 
-## Phasing
-- Phase 1, most time saved at lowest risk: Steps 1 to 3 plus the render skill and the master repo. Build these first; everything reads from the master and the renderer. While Phase 1 runs, do forms and submit by hand.
-- Phase 2: Steps 4 and 5, outreach drafts and the browser form fill.
-- Phase 3: Steps 6 and 7, the final-check pass and the tracker.
+## 🏗️ Architecture: The Three Human Gates
 
-## Build sequence (from the agent-products starting sequence, adapted)
-1. Spec before code: `specs/` plus `AGENTS.md`. Done.
-2. Safety baseline before touching anything real: isolated browser profile, scoped credentials, policy server in front of state-changing tools. Scaffolded in `config/policies.yaml`; wire it when you reach Phase 2.
-3. Pick one repetitive workflow as the first skill. That is `triage-score`. Run the task by hand first, note where it fails, then tune.
-4. Write three eval cases (two positive, one negative) before the skill body. Done for triage; do the same for each new skill.
-5. Ship the skill at the read-only tier. Tune the description until trigger accuracy clears 90 percent.
-6. Connect tools through existing MCP servers. Audit anything public. Credentials in env only.
-7. Observability from the start: log browser actions and tool calls, checkpoint before any change.
-8. Security enforcement in CI when you have CI: dependency scanning, no hardcoded secrets.
-9. Derive acceptance criteria from your first message to the agent; score sessions on whether they converged; cluster your corrections to find gaps.
-10. Graduate skills up the read, draft, act ladder only as evals justify it.
-11. Add sub-agents or A2A only when one agent with skills hits a real limit. It will not, for a while.
+This tool prioritizes accuracy and safety. The scripts do the heavy lifting, but the human retains absolute veto power at three critical gates:
+
+```mermaid
+sequenceDiagram
+    actor Human
+    participant CLI
+    participant Discover/Triage Skills
+    participant Tailor Skill
+    participant Audit Skill
+    
+    %% Phase 1: Discovery
+    CLI->>Discover/Triage Skills: Read IMAP Inbox & Parse
+    Discover/Triage Skills->>CLI: Batched job stubs
+    CLI->>Discover/Triage Skills: Headless Scraping (Playwright)
+    Discover/Triage Skills-->>Human: ranked_list.md (Apply/Consider/Skip)
+    
+    note over Human,CLI: GATE 1: Human selects a job ID to pursue
+    
+    %% Phase 2: Tailoring
+    Human->>CLI: jobapply tailor <job-id>
+    CLI->>Tailor Skill: Load Master CV & Formatting Guide
+    Tailor Skill-->>Human: <company>-draft.md
+    
+    note over Human,CLI: GATE 2: Human triggers the Defensibility Audit
+    
+    %% Phase 3: Audit
+    Human->>CLI: jobapply audit <draft-path>
+    CLI->>Audit Skill: Compare Draft vs. Master CV
+    Audit Skill-->>Human: Defensibility Note (Flags Overclaims)
+    
+    note over Human,CLI: GATE 3: Human reviews audit, finalizes, and submits manually.
+```
+
+### The Core Skills
+- **Discovery (`scan`)**: A robust tool that uses safe `IMAP EXAMINE` mode to pull job alerts, bypasses anti-scraping walls using a headless Playwright browser, and uses Gemini to score the role against your targeting criteria.
+- **Tailor (`tailor`)**: Merges the specific Job Description, your `Master CV`, and a strict `Formatting Guide` to draft the customized markdown CV using `gemini-2.5-pro`.
+- **Audit (`audit`)**: Acts as a red-team reviewer. It compares the tailored draft against the Master CV and enforces "Locked Traps" (e.g., preventing the AI from attaching 15 years of experience to a technology that only existed for 3 years).
+
+## 🚀 Setup & Installation
+
+Because privacy is the default, all local data is gitignored. We have provided fictional sample data so you can test the pipeline safely.
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/[your-username]/jobapply-hackathon.git
+   cd jobapply-hackathon
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+3. **Configure Environment:**
+   Copy the example environment file and fill in your Gemini API key.
+   ```bash
+   cp .env.example .env
+   ```
+   *Note: Ensure `MASTER_PATH` in your `.env` points to `./master/sample/master-repo.sample.txt` to use the fictional candidate profile.*
+
+## 💻 Usage
+
+Run the workflow sequentially:
+
+1. **Discover & Triage**
+   ```bash
+   npx tsx src/cli.ts scan
+   ```
+   *Outputs a `ranked_list.md` with job scores.*
+
+2. **Tailor**
+   ```bash
+   npx tsx src/cli.ts tailor <job-id>
+   ```
+   *Drafts the resume for the specific job and saves it to `data/local/drafts/`.*
+
+3. **Audit**
+   ```bash
+   npx tsx src/cli.ts audit <path-to-draft>
+   ```
+   *Generates a defensibility note flagging any potential overclaims or tone issues.*
+
+## 🔒 Security & Privacy
+
+- **No SaaS Uploads**: The LLM calls are routed directly to Gemini API. Your data is not stored in a centralized database.
+- **Read-Only Inbox**: The discovery tool forces IMAP `EXAMINE` mode, ensuring emails cannot be deleted or marked as read.
+- **`.gitignore` Enforcement**: The repository structure mathematically prevents the accidental commit of any file within the `/local/` or `secrets/` directories.

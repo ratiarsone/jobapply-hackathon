@@ -42,14 +42,14 @@ Until this is done: do not apply with anything the tool produces. Build and test
 
 ## 4. Set your targeting
 
-Open `data/preference-profile.yaml`. Confirm the floor, the strong lane (LLM and agentic engineering, orchestration, voice), the weak lane (classical ML), and the sector boosts match what you actually want to apply to. Triage scoring reads this.
+Open `data/search-criteria.yaml`. Confirm the floor, the strong lane (LLM and agentic engineering, orchestration, voice), the weak lane (classical ML), and the sector boosts match what you actually want to apply to. Triage scoring reads this.
 
 Done when: the profile reflects your current search, not a generic one.
 
 ## 5. Smoke-test the two scripts
 
 Make a tiny `postings.json` (two or three fake postings) and run:
-`node .agents/skills/triage-score/scripts/score.mjs postings.json data/preference-profile.yaml`
+`node .agents/skills/triage-score/scripts/score.mjs postings.json data/search-criteria.yaml`
 
 Make a tiny `selection.json` matching `specs/contracts/tailored-resume.contract.yaml` and run:
 `node .agents/skills/resume-render/scripts/resolve.mjs selection.json data/master-repo.yaml`

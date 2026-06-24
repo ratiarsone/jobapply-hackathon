@@ -1,12 +1,12 @@
 ---
 name: tailor-resume
-description: Select and order the master entries most relevant to a job description and produce a tailored-resume selection. Use whenever the user wants a resume tailored to a posting, asks which experience to feature for a JD, or after triage-score has picked a role to pursue. Runs second in the apply pipeline, before resume-render. It selects from the master by id and never writes free-text claims. If the JD wants a skill the master lacks, it flags that instead of inventing a line.
+description: Select and order the master entries most relevant to a job description and produce a tailored-resume selection. Use whenever the user wants a resume tailored to a posting, asks which experience to feature for a JD, or after triage-score has picked a role to pursue. Runs second in the apply pipeline, before resume-render. It draws only from the master CV and never writes free-text claims. If the JD wants a skill the master lacks, it flags that instead of inventing a line.
 ---
 
 # Tailor resume
 
 Input: the chosen JD, the prose master at `MASTER_PATH`, and the formatting guide at `FORMATTING_GUIDE_PATH`.
-Output: a tailored-resume text draft. The output is a full text CV built strictly by following the formatting guide and using verbatim claims from the prose master. This is the mechanism that makes fabrication impossible: you are structurally bound to only use facts and phrases that already exist in the master.
+Output: a tailored-resume text draft. The output is a full text CV built strictly by following the formatting guide and using verbatim claims from the prose master. You are tightly constrained to use only facts and phrases that already exist in the master.
 
 Draft tier. It produces a text draft for human review through the rest of the pipeline. It does not render and does not submit.
 

@@ -16,23 +16,21 @@ job-alert emails ──▶ [discover] ──▶ posting stubs ──▶ [enrich]
                                                                                                                  ▼
                                                                               prose master (MASTER_PATH) ──▶ [tailor-resume] ──▶ tailored-resume text draft
                                                                                                                  │
-                                                                                              [resume-render] (lints & formats) ──▶ PDF / Word
-                                                                                                                 │
-                                                                            [defensibility-audit] + Jobscan loop ──▶ vetted resume + note
+                                                                            [defensibility-audit] + Jobscan loop ──▶ vetted resume draft + note
                                                                                                                  │ GATE 2 (human approves)
                                                                                                                  ▼
-                                                              [inmail-outreach] ──▶ cover letter, InMail, connection reminder
+                       [inmail-outreach] (Phase 2/3 - Currently Manual) ──▶ cover letter, InMail, connection reminder
                                                                                                                  │
-                                                                       [form-fill] (isolated browser) ──▶ filled form, not submitted
+                                [form-fill] (isolated browser) (Phase 2/3 - Currently Manual) ──▶ filled form, not submitted
                                                                                                                  │
-                                                                            [final-check] ──▶ go / no-go list
+                                             [final-check] (Phase 2/3 - Currently Manual) ──▶ go / no-go list
                                                                                                                  │ GATE 3 (human submits)
                                                                                                                  ▼
-                                                                                  [track] ──▶ tracker row, feeds weekly planning
+                                                  [track] (Phase 2/3 - Currently Manual) ──▶ tracker row, feeds weekly planning
 ```
 
 ## Why the data model relies on a prose master
-A tailored resume is generated as a text draft based strictly on verbatim claims from the prose master, rather than a YAML id-selection schema (which is now retired). The `resolve.mjs` script acts as a linter on this text to enforce parser-safe rules, dates, word counts, and check against the master's locked banned claims. Fabrication is checked structurally by the defensibility audit and the verbatim-only prompt constraint.
+A tailored resume is generated as a text draft based strictly on verbatim claims from the prose master, rather than a YAML id-selection schema (which is now retired). The `resolve.mjs` script acts as a linter on this text to enforce parser-safe rules, dates, word counts, and check against the master's locked banned claims. Fabrication is mitigated by the verbatim-only prompt constraint, while the defensibility audit provides a rigorous red-team review to catch hallucination or overclaim.
 
 ### The Sample Master (Fictional by Requirement)
 The sample master at `master/sample/master-repo.sample.txt` is strictly fictional by requirement. It must never contain real personal data, actual employers, or specific accuracy rules from a real user's career. It serves exclusively for the public repo, tests, and demos. Real masters always remain completely private and gitignored under `master/local/`.
@@ -76,11 +74,11 @@ Email digests often contain only "thin" stubs (title, company, URL) without the 
 2. **Enrich.** Apply an initial title filter, then use Playwright to politely fetch the full job descriptions from the destination URLs, accepting the LinkedIn limitation.
 3. **Triage.** Score every enriched job against the search criteria and the master's lane evidence, and recommend an action per job (apply, consider, skip) with a one-line why. The agent produces the apply set; the human sees all jobs and can override. Gate 1.
 4. **Tailored draft.** Read the prose master and formatting guide. Draft a CV in text using master-verbatim claims. No new claims.
-5. **Render and defensibility loop.** Lint the CV text via `resolve.mjs`, then render. Run Jobscan (target 75 percent) and the audit. Surface a vetted resume plus a defensibility note. Human approves. Gate 2.
-6. **Outreach.** Cover letter, InMail to the hiring manager one level up, same-day connection-request reminder.
-7. **Form fill.** Isolated browser profile fills Workday/ATS from the vetted resume. Never fabricates. Never submits.
-8. **Final check.** Review the filled application for accuracy and defensibility. Go / no-go list. Human submits. Gate 3.
-9. **Track.** Log the application.
+5. **Defensibility loop.** Lint the CV text via `resolve.mjs`. Run Jobscan (target 75 percent) and the audit. Surface a vetted markdown resume draft plus a defensibility note. Human approves. Gate 2.
+6. **Outreach.** *(Phase 2/3 - Currently Manual)* Cover letter, InMail to the hiring manager one level up, same-day connection-request reminder.
+7. **Form fill.** *(Phase 2/3 - Currently Manual)* Isolated browser profile fills Workday/ATS from the vetted resume. Never fabricates. Never submits.
+8. **Final check.** *(Phase 2/3 - Currently Manual)* Review the filled application for accuracy and defensibility. Go / no-go list. Human submits. Gate 3.
+9. **Track.** *(Phase 2/3 - Currently Manual)* Log the application.
 
 ## Evaluation, not tests
 Jobscan is a scored judgment with a tolerance band, not a pass/fail gate; iterate toward a strong score. Each skill carries its own evals (trigger, output, and where relevant regression), written before the skill body. The agent's overall output is judged on whether a session converged on something the human wanted, not on per-turn accuracy.

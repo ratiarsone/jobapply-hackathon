@@ -4,7 +4,7 @@ Feature: Step 1, discovery and triage
   override. The human does not assemble the apply list. Gate 1.
 
   Background:
-    Given the targeting profile at PROFILE_PATH
+    Given the targeting profile at SEARCH_CRITERIA_PATH
     And the user's master at MASTER_PATH for career and lane evidence
     And new job-alert emails fetched via local IMAP script
 

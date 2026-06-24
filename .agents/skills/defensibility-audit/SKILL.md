@@ -1,6 +1,6 @@
 ---
 name: defensibility-audit
-description: Check a tailored resume for tone and overclaim before the human approves it. Use whenever a drafted resume, cover letter, or InMail needs a defensibility pass, the user asks whether every line holds up in interview, or after resume-render produces a document. It does not re-check for fabrication (the selection step already makes that impossible); it judges strength of claim and catches the specific locked traps. Produces a short defensibility note. Its output feeds gate 2.
+description: Check a tailored resume for tone and overclaim before the human approves it. Use whenever a drafted resume, cover letter, or InMail needs a defensibility pass, the user asks whether every line holds up in interview, or after resume-render produces a document. It acts as a red-team review to catch hallucination, overclaim, and the specific locked traps. Produces a short defensibility note. Its output feeds gate 2.
 ---
 
 # Defensibility audit
@@ -10,8 +10,8 @@ Output: a defensibility note. What was emphasized, what was deliberately left of
 
 Read-only judgment. It flags and suggests. The human decides at gate 2.
 
-## Why this is a tone check, not a fact check
-Fabrication is already handled upstream structurally because the prompt mandates master-verbatim content, and the linter checks for locked banned claims. What remains is the residual risk: a line that is technically from the master but stated at the wrong strength, or a subtle overclaim that the linter missed. That is what this audit judges. The model is good at this and it is the right job for a model, because tone is exactly the thing deterministic rules miss.
+## Why this focuses on tone and overclaim
+Fabrication is mitigated upstream because the prompt mandates master-verbatim content, and the linter checks for locked banned claims. What remains is the residual risk: a hallucinated fact, a line that is technically from the master but stated at the wrong strength, or a subtle overclaim that the linter missed. That is what this audit judges. The model is good at this and it is the right job for a model, because tone is exactly the thing deterministic rules miss.
 
 ## The locked traps, check every one
 These have caused real interview damage. The deterministic banned-string scan in resolve.mjs catches the exact strings; this audit catches the softer versions and the wrong-strength phrasings.
@@ -36,6 +36,6 @@ Pre-conceding is a violation, not modesty. Lines like "I only built one AI thing
 4. Return it. The human reads it and approves the vetted resume. This is gate 2.
 
 ## Do not
-- Re-litigate fabrication. That is structurally handled; spend the attention on strength.
+- Skim over fabrication. While mitigated upstream, catching hallucinations or inflated facts is part of this review. Spend attention on strength and accuracy.
 - Pass a pre-conceding line as humble. Flag it.
 - Approve on the human's behalf. Surface, do not decide.

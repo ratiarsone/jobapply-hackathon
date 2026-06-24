@@ -25,7 +25,7 @@ Every line of every tailored resume must be true and defensible in interview. Fa
 The tool does the labour, including judging which jobs are worth applying to. The human keeps veto power at exactly three points. Gate 1: the agent scores every job against the user's targeting and career and recommends apply, consider, or skip; the human sees every job and can override; the human does not assemble the apply list, the agent produces it. Gate 2: the human approves the vetted resume after the defensibility audit. Gate 3: the human reviews and submits. Everything between gates is automated; nothing past gate 3 is. No autonomous submission, ever.
 
 ### Multi-user and person-agnostic
-The tool reads whoever's master the user supplies and assumes no specific person. Master from `MASTER_PATH`, targeting from `PROFILE_PATH`, structure from `FORMATTING_GUIDE_PATH`, all from `.env`, defaulting to the sample and the methodology. Nothing about one user is hardcoded.
+The tool reads whoever's master the user supplies and assumes no specific person. Master from `MASTER_PATH`, targeting from `SEARCH_CRITERIA_PATH`, structure from `FORMATTING_GUIDE_PATH`, all from `.env`, defaulting to the sample and the methodology. Nothing about one user is hardcoded.
 
 ### Privacy by pattern
 A master holds contact details, comp targeting, named people, and candid notes. It must never enter git, a server, the public repo, a writeup, or an on-screen demo. Private data, including the IMAP App Password required for discovery, lives under `local/` and `secrets/` or `.env`, which are gitignored by directory pattern so the protection holds for any user. Gmail App Passwords grant full mailbox access; read-only safety is enforced entirely by the discovery script explicitly using IMAP EXAMINE mode and performing only read operations, NOT by the credential itself. Demos and the video use the sample master. No telemetry, no personal values in committed files. See `PRIVACY.md`.
@@ -35,7 +35,7 @@ A master holds contact details, comp targeting, named people, and candid notes. 
 Set once, per Decision 1 of the agent-products reference:
 
 - Steps 1 to 4 (discovery, tailored draft, defensibility audit, outreach drafts): structured AI-assisted. Detailed prompts, the human reviews the critical path, which is the vetted resume.
-- Steps 5 to 6 (form fill on a live ATS, submit): agentic-engineering rigor. Sandboxed browser profile, policy gating, human sign-off before submit, because these touch real systems and the result is irreversible.
+- Steps 5 to 6 (form fill on a live ATS, submit): agentic-engineering rigor. Sandboxed browser profile, human sign-off before submit, because these touch real systems and the result is irreversible.
 
 In Antigravity terms: build in Agent-assisted mode. Inside the running tool the browser steps are agent-driven but hard-gated.
 
@@ -43,7 +43,7 @@ In Antigravity terms: build in Agent-assisted mode. Inside the running tool the 
 
 - Runtime: Node.js and TypeScript. Deterministic work (rendering, scoring math, dedupe, lint checks) lives in scripts under `.agents/skills/*/scripts/`, not in prompts. The scripts are regenerable from the spec like everything else.
 - Resume rendering reuses the existing pipeline (ReportLab for PDF, the `docx` library for Word, LibreOffice for conversion, pdftoppm for visual verification). Two-page hard limit. The render skill resolves the build and lints it, then hands off to that pipeline.
-- Paths: master at `MASTER_PATH`, targeting at `PROFILE_PATH`, structure at `FORMATTING_GUIDE_PATH` (see What the spec encodes). The one retired artifact is the old YAML id-selection schema (`master-repo.schema.yaml` and the id-selection invariant in `tailored-resume.contract.yaml`), superseded by the prose master.
+- Paths: master at `MASTER_PATH`, targeting at `SEARCH_CRITERIA_PATH`, structure at `FORMATTING_GUIDE_PATH` (see What the spec encodes). The one retired artifact is the old YAML id-selection schema (`master-repo.schema.yaml` and the id-selection invariant in `tailored-resume.contract.yaml`), superseded by the prose master.
 - ATS rule: Workday parsers break on client-forward formatting. Lead every Company field with the real employer; client names go in the description only. Known failure modes: title splits at commas, truncated last entry, dropped education, stripped part-time tags.
 
 ## Hard rules

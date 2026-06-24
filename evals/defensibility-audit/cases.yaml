@@ -1,7 +1,7 @@
 # evals/defensibility-audit/cases.yaml
 # Written before the skill body, per Decision 6.
-# Fabrication is already impossible by construction (selection-not-prose). So this audit
-# judges TONE and OVERCLAIM only, plus the specific locked traps. Each output case is a
+# Fabrication is mitigated by strict prompt constraints. This audit acts as a
+# red-team review, judging TONE and OVERCLAIM, plus the specific locked traps. Each output case is a
 # resolved line that is technically from the master but stated at the wrong strength.
 
 trigger_positive:
