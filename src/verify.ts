@@ -316,12 +316,13 @@ async function verifyE2E() {
 
     const serverPath = path.join(process.cwd(), 'src', 'server.ts');
     let serverProcess: any = null;
+    let browser: any = null;
     
     try {
       serverProcess = spawn('npx', ['tsx', serverPath], { env: process.env, stdio: 'ignore' });
       await new Promise(r => setTimeout(r, 4000));
       
-      const browser = await chromium.launch({ headless: true });
+      browser = await chromium.launch({ headless: true });
       const page = await browser.newPage();
       
       // 1. Basic rendering
@@ -363,7 +364,7 @@ async function verifyE2E() {
       } else {
          await fs.unlink(enrichedPath).catch(() => {});
       }
-      await browser.close();
+      if (browser) await browser.close();
       if (serverProcess) serverProcess.kill();
     }
   } catch (e: any) {
