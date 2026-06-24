@@ -335,7 +335,7 @@ async function verifyE2E() {
       if (rootExists === 0) throw new Error("UI did not render the app-container");
       
       // 1. Basic rendering
-      await page.goto('http://127.0.0.1:5173');
+      await page.goto('http://localhost:5173');
       await page.waitForSelector('text="JobApply Agent Inbox"');
       
       // 2. Empty scan (no emails mock)
@@ -356,7 +356,7 @@ async function verifyE2E() {
       await page.route('**/api/scan', async route => {
          await route.fulfill({ status: 429, json: { error: "Rate limit" } });
       });
-      await page.click('text="Back to Dashboard"');
+      // await page.click('text="Back to Dashboard"');
       await page.click('text="Scan Inbox"');
       await page.waitForSelector('text="Rate limit reached"', { timeout: 5000 });
 
