@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Mail, Briefcase, FileText, CheckCircle, AlertTriangle, Play, RefreshCw, Eye } from 'lucide-react';
 
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = 'http://127.0.0.1:3001/api';
 
 // Define a type for a job posting to ensure type safety and clarity
 interface JobPosting {
@@ -31,6 +31,12 @@ export default function App() {
   const fetchRankedList = async () => {
     try {
       const res = await fetch(`${API_BASE}/ranked`);
+      
+      if (res.status === 429) {
+        setRankedList('Rate limit reached');
+        return;
+      }
+      
       const data = await res.json();
       
       // Contract Violation Fix:
@@ -45,7 +51,22 @@ export default function App() {
           const title = job.title || 'Unknown Title';
           
           // Handle null compensation as per contract: render 'Unknown'
-          const compensationDisplay = job.compensation === null ? 'Unknown' : (job.compensation || 'Not specified');
+          let compensationDisplay = 'Not specified';
+          if (job.compensation === null) {
+            compensationDisplay = 'Unknown';
+          } else if (typeof job.compensation === 'object') {
+            const compObj = job.compensation as any;
+            if (compObj.min && compObj.max) {
+              const formatNum = (n: number) => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n}`;
+              compensationDisplay = `${formatNum(compObj.min)} - ${formatNum(compObj.max)}`;
+            } else if (compObj.min) {
+              compensationDisplay = `$${compObj.min}+`;
+            } else {
+              compensationDisplay = JSON.stringify(job.compensation);
+            }
+          } else if (job.compensation) {
+            compensationDisplay = job.compensation;
+          }
           
           return `- **${company}** (${title}) - Compensation: ${compensationDisplay}`;
         });
@@ -82,8 +103,18 @@ export default function App() {
 
     try {
       const res = await fetch(`${API_BASE}/scan`, { method: 'POST' });
+      
+      if (res.status === 429) {
+        clearInterval(interval);
+        setScanPhase('');
+        setScanMessage('Rate limit reached');
+        setIsScanning(false);
+        return;
+      }
+
       clearInterval(interval); // Stop status polling
       setScanPhase(''); // Clear scan phase message
+
       if (!res.ok) {
          const data = await res.json();
          throw new Error(data.error || 'Server error during scan');
@@ -120,20 +151,30 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId })
       });
+
+      if (postRes.status === 429) {
+        setDraftContent('Rate limit reached');
+        return;
+      }
+
       if (!postRes.ok) {
          const data = await postRes.json();
          throw new Error(data.error || 'Tailor server error');
       }
       const res = await fetch(`${API_BASE}/draft?company=${encodeURIComponent(jobId)}`);
       const data = await res.json();
-      
-      // Intentional Bug: Removed enrichment_blocked check to test the loop rollback
-      setDraftContent(data.draft);
+      // Contract Violation Fix: Re-introducing enrichment_blocked check
+      let displayContent = data.draft;
+      if (data.enrichment_blocked) {
+        displayContent = '> **Warning:** Full description blocked by platform. Scored based on email stub.\n\n' + displayContent;
+      }
+      setDraftContent(displayContent);
       setDraftPath(data.draftPath);
     } catch (e: any) {
       alert(`Tailor failed: ${e.message}`);
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const handleAudit = async () => {
@@ -144,6 +185,13 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ draftPath })
       });
+
+      if (postRes.status === 429) {
+        setAuditContent('Rate limit reached');
+        setView('audit');
+        return;
+      }
+
       if (!postRes.ok) {
          const data = await postRes.json();
          throw new Error(data.error || 'Audit server error');
@@ -157,8 +205,9 @@ export default function App() {
       setView('audit');
     } catch (e: any) {
       alert(`Audit failed: ${e.message}`);
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   return (

@@ -9,14 +9,16 @@ async function runLoop() {
   console.log("Starting Spec-Driven Agentic Loop...");
   
   try {
+    execSync('git checkout -b agent-loop-workspace 2>/dev/null || git checkout agent-loop-workspace', { stdio: 'ignore' });
     const status = execSync('git status --porcelain', { encoding: 'utf-8' });
     if (status.trim()) {
       execSync('git add . && git commit -m "loop: baseline before agent run"', { stdio: 'ignore' });
-      console.log("[AGENT] Created baseline git commit.");
+      console.log("[AGENT] Created baseline git commit on agent-loop-workspace.");
     }
   } catch(e) {}
 
-  let lastDivergenceCount = -1;
+  let lastDivergences: any[] | null = null;
+  let targetedDivergence: any = null;
   let previousFile = "";
 
   while (true) {
@@ -40,13 +42,19 @@ async function runLoop() {
       process.exit(1);
     }
 
-    if (lastDivergenceCount !== -1) {
-      if (divergences.length >= lastDivergenceCount) {
-        console.log(`\n[AGENT] REGRESSION DETECTED! Divergences did not decrease (was ${lastDivergenceCount}, now ${divergences.length}). Rolling back...`);
+    if (lastDivergences !== null && targetedDivergence !== null) {
+      const targetGone = !divergences.some(d => d.file === targetedDivergence.file && d.message === targetedDivergence.message);
+      
+      const newDivergencesCount = divergences.filter(d => 
+        !lastDivergences!.some(old => old.file === d.file && old.message === d.message)
+      ).length;
+
+      if (!targetGone || newDivergencesCount > 0) {
+        console.log(`\n[AGENT] REGRESSION DETECTED! Target fixed: ${targetGone}, New introduced: ${newDivergencesCount}. Rolling back...`);
         execSync('git reset --hard HEAD && git clean -fd', { stdio: 'inherit' });
         console.log(`[AGENT] Rollback complete. Halting to avoid infinite regression loop.`);
         break;
-      } else if (divergences.length < lastDivergenceCount) {
+      } else {
         try {
           const status = execSync('git status --porcelain', { encoding: 'utf-8' });
           if (status.trim()) {
@@ -57,7 +65,7 @@ async function runLoop() {
       }
     }
 
-    lastDivergenceCount = divergences.length;
+    lastDivergences = divergences;
 
     if (divergences.length === 0) {
       console.log("\n[SUCCESS] Verification complete. Codebase strictly conforms to the spec.");
@@ -66,6 +74,7 @@ async function runLoop() {
 
     console.log(`\n[AGENT] Detected ${divergences.length} divergence(s). Processing the first one...`);
     const div = divergences[0];
+    targetedDivergence = div;
     previousFile = path.basename(div.file);
     
     let fileContent = "";
@@ -98,16 +107,15 @@ ${fileContent}`;
     console.log(`[AGENT] Calling Gemini to generate a bounded patch for ${div.file}...`);
     let fixedContent = "";
     try {
-      fixedContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-flash");
+      fixedContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-pro");
       fixedContent = fixedContent.replace(/^```[\s\S]*?\n/, '').replace(/```$/, '');
-      // Intentional Bug to test rollback: inject a syntax error
-      fixedContent = "DELIBERATE_SYNTAX_ERROR_TO_TEST_ROLLBACK;\n" + fixedContent;
+      
+      console.log(`\n======================================================`);
     } catch (e: any) {
       console.error(`[AGENT] Failed to generate fix from Gemini: ${e.message}`);
       process.exit(1);
     }
 
-    console.log(`\n======================================================`);
     console.log(`[PROPOSED FIX FOR ${div.file}]`);
     console.log(`Reason: ${div.type === 'static' ? `Retired term '${div.term}' found` : `Behavioral failure: ${div.message}`}`);
     console.log(`======================================================`);
@@ -124,27 +132,9 @@ ${fileContent}`;
       console.log(`(Failed to generate diff: ${err.message})`);
     }
 
-    if (!process.stdin.isTTY) {
-      console.log(`\n[AGENT] Refusing to apply patch: no interactive terminal attached (CI/unattended mode). Halting.`);
-      process.exit(1);
-    }
-
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await rl.question('\nApply this patch? [y/N/q]: ');
-    rl.close();
-
-    const ans = answer.trim().toLowerCase();
-    if (ans === 'q') {
-      console.log("[AGENT] Loop aborted by human.");
-      break;
-    } else if (ans === 'y') {
-      await fs.writeFile(div.file, fixedContent, 'utf-8');
-      console.log(`\n[AGENT] Patch applied to ${div.file}. Restarting loop to verify fix...`);
-      // loops back to top
-    } else {
-      console.log(`\n[AGENT] Patch rejected. Halting to avoid infinite loop on same divergence.`);
-      break;
-    }
+    // Inner loop is fully autonomous. Apply the patch and let the next verification cycle check it.
+    await fs.writeFile(div.file, fixedContent, 'utf-8');
+    console.log(`\n[AGENT] Autonomous patch applied to ${div.file}. Restarting loop to verify fix...`);
   }
 }
 
