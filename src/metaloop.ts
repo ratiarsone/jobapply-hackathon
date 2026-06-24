@@ -1,0 +1,123 @@
+import { execSync } from 'node:child_process';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import * as readline from 'node:readline/promises';
+import { askGemini } from './llm.js';
+import 'dotenv/config';
+
+async function runMetaloop() {
+  console.log("=== Starting METALOOP ===");
+  console.log("[METALOOP] Phase 1: Running inner loop to converge codebase...");
+  
+  try {
+    // Run the inner loop. We inherit stdio so the human can interact with the inner loop's proposals.
+    execSync('npx tsx src/agent-loop.ts', { stdio: 'inherit' });
+  } catch (e: any) {
+    console.error("[METALOOP] Inner loop exited with error. Aborting metaloop.");
+    process.exit(1);
+  }
+
+  console.log("\n[METALOOP] Inner loop converged! Phase 2: Running E2E Smoke Tests...");
+  
+  let reportStr = "";
+  try {
+    reportStr = execSync('npx tsx src/verify.ts --report --e2e-only', { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e: any) {
+    reportStr = e.stdout;
+  }
+
+  let divergences: any[] = [];
+  try {
+    if (reportStr.trim()) {
+      divergences = JSON.parse(reportStr);
+    }
+  } catch (err) {
+    console.error("[METALOOP] Failed to parse E2E verification report.");
+    console.error(reportStr);
+    process.exit(1);
+  }
+
+  if (divergences.length === 0) {
+    console.log("\n[METALOOP SUCCESS] All contracts green AND E2E smoke tests passed. The system is verified working!");
+    process.exit(0);
+  }
+
+  console.log(`\n[METALOOP] SPEC HOLE DETECTED! System is "green" in fast contracts, but E2E smoke tests failed.`);
+  const div = divergences[0];
+  console.log(`Failure: ${div.message}`);
+  console.log("\n[METALOOP] Calling Gemini to propose a new contract to close this gap...");
+
+  const verifyPath = path.join(process.cwd(), 'src', 'verify.ts');
+  let verifyContent = "";
+  try {
+    verifyContent = await fs.readFile(verifyPath, 'utf-8');
+  } catch (err: any) {
+    console.error(`[METALOOP] Could not read verify.ts: ${err.message}`);
+    process.exit(1);
+  }
+
+  const prompt = `You are a meta-architect agent. The system passed all fast contracts but failed this E2E smoke test:
+Error: ${div.message}
+
+This means our static/integration contracts in verify.ts have a blind spot (a Spec Hole).
+Propose a new structural contract to add to verify.ts that will catch this exact failure in the inner loop, without needing a browser.
+Modify verify.ts by adding a new check inside verifyUXContracts() or verifyIntegration().
+
+Return ONLY the full corrected verify.ts file content. Do not add markdown blocks.
+
+FILE CONTENT:
+${verifyContent}`;
+
+  let fixedVerifyContent = "";
+  try {
+    fixedVerifyContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-pro");
+    fixedVerifyContent = fixedVerifyContent.replace(/^```[\s\S]*?\n/, '').replace(/```$/, '');
+  } catch (e: any) {
+    console.error(`[METALOOP] Failed to generate new contract from Gemini: ${e.message}`);
+    process.exit(1);
+  }
+
+  console.log(`\n======================================================`);
+  console.log(`[PROPOSED CONTRACT ADDITION FOR verify.ts]`);
+  console.log(`Reason: To close spec hole causing: ${div.message}`);
+  console.log(`======================================================`);
+  try {
+    const tmpPath = verifyPath + '.tmp_proposal';
+    await fs.writeFile(tmpPath, fixedVerifyContent, 'utf-8');
+    try {
+      execSync(`diff -u ${verifyPath} ${tmpPath}`, { stdio: 'inherit' });
+    } catch (diffErr) {
+      // diff exits with 1 if there are differences, which is what we want!
+    }
+    await fs.unlink(tmpPath);
+  } catch (err: any) {
+    console.log(`(Failed to generate diff: ${err.message})`);
+  }
+
+  if (!process.stdin.isTTY) {
+    console.log(`\n[METALOOP] Refusing to apply patch: no interactive terminal attached (CI/unattended mode). Halting.`);
+    process.exit(1);
+  }
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question('\nApprove this new contract? [y/N/q]: ');
+  rl.close();
+
+  const ans = answer.trim().toLowerCase();
+  if (ans === 'q') {
+    console.log("[METALOOP] Aborted by human.");
+    process.exit(0);
+  } else if (ans === 'y') {
+    await fs.writeFile(verifyPath, fixedVerifyContent, 'utf-8');
+    console.log(`\n[METALOOP] New contract injected into verify.ts. Restarting metaloop to converge against new rules...`);
+    // Rerun metaloop via exec to restart the whole process cleanly
+    try {
+      execSync('npx tsx src/metaloop.ts', { stdio: 'inherit' });
+    } catch(e){}
+  } else {
+    console.log(`\n[METALOOP] Contract rejected. Halting.`);
+    process.exit(0);
+  }
+}
+
+runMetaloop().catch(console.error);

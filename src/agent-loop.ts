@@ -9,14 +9,16 @@ async function runLoop() {
   console.log("Starting Spec-Driven Agentic Loop...");
   
   try {
+    execSync('git checkout -b agent-loop-workspace 2>/dev/null || git checkout agent-loop-workspace', { stdio: 'ignore' });
     const status = execSync('git status --porcelain', { encoding: 'utf-8' });
     if (status.trim()) {
       execSync('git add . && git commit -m "loop: baseline before agent run"', { stdio: 'ignore' });
-      console.log("[AGENT] Created baseline git commit.");
+      console.log("[AGENT] Created baseline git commit on agent-loop-workspace.");
     }
   } catch(e) {}
 
-  let lastDivergenceCount = -1;
+  let lastDivergences: any[] | null = null;
+  let targetedDivergence: any = null;
   let previousFile = "";
 
   while (true) {
@@ -40,13 +42,19 @@ async function runLoop() {
       process.exit(1);
     }
 
-    if (lastDivergenceCount !== -1) {
-      if (divergences.length >= lastDivergenceCount) {
-        console.log(`\n[AGENT] REGRESSION DETECTED! Divergences did not decrease (was ${lastDivergenceCount}, now ${divergences.length}). Rolling back...`);
+    if (lastDivergences !== null && targetedDivergence !== null) {
+      const targetGone = !divergences.some(d => d.file === targetedDivergence.file && d.message === targetedDivergence.message);
+      
+      const newDivergencesCount = divergences.filter(d => 
+        !lastDivergences!.some(old => old.file === d.file && old.message === d.message)
+      ).length;
+
+      if (!targetGone || newDivergencesCount > 0) {
+        console.log(`\n[AGENT] REGRESSION DETECTED! Target fixed: ${targetGone}, New introduced: ${newDivergencesCount}. Rolling back...`);
         execSync('git reset --hard HEAD && git clean -fd', { stdio: 'inherit' });
         console.log(`[AGENT] Rollback complete. Halting to avoid infinite regression loop.`);
         break;
-      } else if (divergences.length < lastDivergenceCount) {
+      } else {
         try {
           const status = execSync('git status --porcelain', { encoding: 'utf-8' });
           if (status.trim()) {
@@ -57,7 +65,7 @@ async function runLoop() {
       }
     }
 
-    lastDivergenceCount = divergences.length;
+    lastDivergences = divergences;
 
     if (divergences.length === 0) {
       console.log("\n[SUCCESS] Verification complete. Codebase strictly conforms to the spec.");
@@ -66,6 +74,7 @@ async function runLoop() {
 
     console.log(`\n[AGENT] Detected ${divergences.length} divergence(s). Processing the first one...`);
     const div = divergences[0];
+    targetedDivergence = div;
     previousFile = path.basename(div.file);
     
     let fileContent = "";

@@ -17,7 +17,8 @@
   },
   "scripts": {
     "verify": "tsx src/verify.ts",
-    "agent:loop": "tsx src/agent-loop.ts"
+    "agent:loop": "tsx src/agent-loop.ts",
+    "metaloop": "tsx src/metaloop.ts"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

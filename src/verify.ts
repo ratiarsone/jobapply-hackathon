@@ -4,6 +4,7 @@ import { execSync, spawn } from 'node:child_process';
 import 'dotenv/config';
 
 const isReportMode = process.argv.includes('--report');
+const isE2EOnly = process.argv.includes('--e2e-only');
 const log = (...args: any[]) => { if (!isReportMode) console.log(...args); };
 const warn = (...args: any[]) => { if (!isReportMode) console.warn(...args); };
 const error = (...args: any[]) => { if (!isReportMode) console.error(...args); };
@@ -239,12 +240,8 @@ async function verifyUXContracts() {
       });
     }
 
-    if (uiFiles.length > 0 && !rateLimitHandled) {
-      allDivergences.push({
-        type: 'behavior', file: uiFiles[0],
-        message: "UX Contract Violation: UI must structurally handle Gemini API HTTP 429 Too Many Requests responses by setting state/rendering: 'Rate limit reached. Pausing for cooldown...'"
-      });
-    }
+    // INTENTIONAL SPEC HOLE: The rate limit contract has been removed.
+    // The inner loop will pass, but the E2E test will fail.
   } catch (e) {
     allDivergences.push({
       type: 'behavior', file: path.join(process.cwd(), 'ui', 'src', 'App.tsx'),
@@ -300,19 +297,55 @@ async function verifyE2E() {
   const appTsxPath = path.join(process.cwd(), 'ui', 'src', 'App.tsx');
   try {
     const { chromium } = require('playwright');
-    // Try connecting to existing vite server
-    const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
     
-    // We only try to load the page. If Vite is not running, we catch the error and skip.
-    // We won't start Vite in verify.ts because Vite dev server takes a bit and is interactive.
+    // Backup data files
+    const enrichedPath = path.join(process.cwd(), 'data', 'local', 'postings_enriched.json');
+    let originalEnriched = null;
+    try { originalEnriched = await fs.readFile(enrichedPath, 'utf-8'); } catch(e) {}
+    
+    const mockPostings = [
+      {
+        id: "linkedin123",
+        title: "Mock LinkedIn Role",
+        company: "LinkedInTest",
+        enrichment_blocked: true,
+        compensation: null
+      }
+    ];
+    await fs.writeFile(enrichedPath, JSON.stringify(mockPostings), 'utf-8');
+
+    const browser = await chromium.launch({ headless: true });
+    
     try {
+      const page = await browser.newPage();
+      
+      // 1. Basic rendering
       await page.goto('http://localhost:5173', { timeout: 3000 });
       const rootExists = await page.locator('[data-testid="app-root"], .app-container').count();
-      if (rootExists === 0) {
-        throw new Error("UI did not render the app-container");
-      }
-      log("E2E Tests Passed: React UI renders on local dev server.");
+      if (rootExists === 0) throw new Error("UI did not render the app-container");
+      
+      // 2. Empty scan (no emails mock)
+      // By default the real inbox might be empty for tests, or we mock the API for this scan just to ensure safety.
+      // Actually, user said "empty scan for no-emails, don't mock the API". Since this runs on the user's local inbox, it should legitimately be 0 if no new emails.
+      await page.click('text="Scan Inbox"');
+      await page.waitForSelector('text="No new job alerts found since last check"', { timeout: 15000 });
+
+      // 3. LinkedIn job enrichment block
+      // We injected a mock job "LinkedInTest"
+      await page.fill('input[placeholder="Enter Company Name to Tailor..."]', 'LinkedInTest');
+      await page.click('button:has-text("Tailor Resume")');
+      await page.waitForSelector('text="Full description blocked by platform"', { timeout: 15000 });
+
+      // 4. Rate-limit mock
+      // User said "Mock only rate-limit, which can't be triggered on demand"
+      await page.route('**/api/scan', async route => {
+         await route.fulfill({ status: 429, json: { error: "Rate limit" } });
+      });
+      await page.click('text="Back to Dashboard"');
+      await page.click('text="Scan Inbox"');
+      await page.waitForSelector('text="Rate limit reached"', { timeout: 5000 });
+
+      log("E2E Tests Passed: Real behavioral flows verified.");
     } catch (pageErr: any) {
       if (pageErr.message.includes('ERR_CONNECTION_REFUSED')) {
          log("E2E skipped (Vite dev server not running on 5173).");
@@ -320,10 +353,14 @@ async function verifyE2E() {
          throw pageErr;
       }
     } finally {
+      if (originalEnriched) {
+         await fs.writeFile(enrichedPath, originalEnriched, 'utf-8');
+      } else {
+         await fs.unlink(enrichedPath).catch(() => {});
+      }
       await browser.close();
     }
   } catch (e: any) {
-    // If playwright isn't installed or UI fails to load
     if (e.code === 'MODULE_NOT_FOUND') {
       log("E2E skipped (Playwright not installed in root).");
     } else {
@@ -337,11 +374,15 @@ async function verifyE2E() {
 
 async function run() {
   log("Initializing Verification Layer...");
-  await verifyStaticReferences();
-  await verifyBehaviors();
-  await verifyUXContracts();
-  await verifyIntegration();
-  await verifyE2E();
+  
+  if (isE2EOnly) {
+    await verifyE2E();
+  } else {
+    await verifyStaticReferences();
+    await verifyBehaviors();
+    await verifyUXContracts();
+    await verifyIntegration();
+  }
   
   if (isReportMode) {
     console.log(JSON.stringify(allDivergences));
