@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Mail, Briefcase, FileText, CheckCircle, AlertTriangle, Play, RefreshCw, Eye } from 'lucide-react';
 
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = 'http://127.0.0.1:3001/api';
 
 // Define a type for a job posting to ensure type safety and clarity
 interface JobPosting {
