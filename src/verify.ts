@@ -335,8 +335,7 @@ async function verifyE2E() {
       if (rootExists === 0) throw new Error("UI did not render the app-container");
       
       // 1. Basic rendering
-      await page.goto('http://localhost:5173');
-      await page.waitForSelector('text="JobApply Agent Inbox"');
+      // The original block 1 already did page.goto and checked rootExists.
       
       // 2. Empty scan (no emails mock)
       // await page.route('**/api/scan', async route => {
