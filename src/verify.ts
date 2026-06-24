@@ -183,7 +183,7 @@ async function verifyUXContracts() {
 
       // Check for correct handling of zero-email scan response. This is a structural check.
       const handlesZeroEmailScanCorrectly = content.match(
-        /if\s*\([\s\S]*?data\.newEmailsFound\s*(===|==)\s*0[\s\S]*?\)\s*\{[\s\S]*?set\w+\([\s\S]*?['"`]No new job alerts found since last check/i
+        /if\s*\([\s\S]*?\w+\.newEmailsFound\s*(===|==)\s*0[\s\S]*?\)\s*\{[\s\S]*?set\w+\([\s\S]*?['"`]No new job alerts found since last check/i
       );
       if (handlesZeroEmailScanCorrectly) {
         noEmailsHandled = true;
