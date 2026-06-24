@@ -181,9 +181,13 @@ async function verifyUXContracts() {
         compHandled = true;
       }
 
-      // Check failure states (regex looking for state assignments or direct rendering)
-      const setsNoEmails = content.match(/set\w+\(\s*['"`]No new job alerts found since last check.*?['"`]\s*\)/) || content.match(/>No new job alerts found since last check.*?</);
-      if (setsNoEmails) noEmailsHandled = true;
+      // Check for correct handling of zero-email scan response. This is a structural check.
+      const handlesZeroEmailScanCorrectly = content.match(
+        /if\s*\([\s\S]*?data\.newEmailsFound\s*(===|==)\s*0[\s\S]*?\)\s*\{[\s\S]*?set\w+\([\s\S]*?['"`]No new job alerts found since last check/i
+      );
+      if (handlesZeroEmailScanCorrectly) {
+        noEmailsHandled = true;
+      }
 
       const setsEnrichment = content.match(/set\w+\(\s*['"`].*?blocked by platform.*?['"`]\s*\)/) || content.match(/>.*?blocked by platform.*?</);
       if (setsEnrichment) enrichmentHandled = true;
