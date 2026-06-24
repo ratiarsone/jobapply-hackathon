@@ -63,15 +63,34 @@ This means our static/integration contracts in verify.ts have a blind spot (a Sp
 Propose a new structural contract to add to verify.ts that will catch this exact failure in the inner loop, without needing a browser.
 Modify verify.ts by adding a new check inside verifyUXContracts() or verifyIntegration().
 
-Return ONLY the full corrected verify.ts file content. Do not add markdown blocks.
+IMPORTANT: The user requires a strict explanation of the contract. You must output EXACTLY in this format:
+
+<EXPLANATION>
+What it checks: [Explain]
+Behavior vs String Match: [Does it parse real behavior/AST/structural API output, or is it a raw string match?]
+False Pass Risk: [Could this give a false pass? How?]
+</EXPLANATION>
+
+<CODE>
+[Insert the FULL modified verify.ts file content here. Do not use markdown blocks.]
+</CODE>
 
 FILE CONTENT:
 ${verifyContent}`;
 
+  let explanation = "";
   let fixedVerifyContent = "";
   try {
-    fixedVerifyContent = await askGemini("You strictly output fixed source code and nothing else.", prompt, "gemini-2.5-pro");
-    fixedVerifyContent = fixedVerifyContent.replace(/^```[\s\S]*?\n/, '').replace(/```$/, '');
+    let response = await askGemini("You strictly output structured explanations and code.", prompt, "gemini-2.5-pro");
+    const expMatch = response.match(/<EXPLANATION>([\s\S]*?)<\/EXPLANATION>/);
+    const codeMatch = response.match(/<CODE>([\s\S]*?)<\/CODE>/);
+    
+    if (expMatch && codeMatch) {
+      explanation = expMatch[1].trim();
+      fixedVerifyContent = codeMatch[1].trim();
+    } else {
+      fixedVerifyContent = response.replace(/^```[\\s\\S]*?\\n/, '').replace(/```$/, '');
+    }
   } catch (e: any) {
     console.error(`[METALOOP] Failed to generate new contract from Gemini: ${e.message}`);
     process.exit(1);
@@ -80,6 +99,10 @@ ${verifyContent}`;
   console.log(`\n======================================================`);
   console.log(`[PROPOSED CONTRACT ADDITION FOR verify.ts]`);
   console.log(`Reason: To close spec hole causing: ${div.message}`);
+  if (explanation) {
+    console.log(`\n--- CONTRACT REVIEW ---`);
+    console.log(explanation);
+  }
   console.log(`======================================================`);
   try {
     const tmpPath = verifyPath + '.tmp_proposal';

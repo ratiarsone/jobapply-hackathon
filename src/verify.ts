@@ -314,9 +314,14 @@ async function verifyE2E() {
     ];
     await fs.writeFile(enrichedPath, JSON.stringify(mockPostings), 'utf-8');
 
-    const browser = await chromium.launch({ headless: true });
+    const serverPath = path.join(process.cwd(), 'src', 'server.ts');
+    let serverProcess: any = null;
     
     try {
+      serverProcess = spawn('npx', ['tsx', serverPath], { env: process.env, stdio: 'ignore' });
+      await new Promise(r => setTimeout(r, 4000));
+      
+      const browser = await chromium.launch({ headless: true });
       const page = await browser.newPage();
       
       // 1. Basic rendering
@@ -359,6 +364,7 @@ async function verifyE2E() {
          await fs.unlink(enrichedPath).catch(() => {});
       }
       await browser.close();
+      if (serverProcess) serverProcess.kill();
     }
   } catch (e: any) {
     if (e.code === 'MODULE_NOT_FOUND') {
